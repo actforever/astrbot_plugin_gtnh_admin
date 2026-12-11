@@ -1,0 +1,99 @@
+{
+  "base_url": {
+    "type": "string",
+    "description": "redstinger 地址",
+    "default": "http://127.0.0.1:8000",
+    "hint": "AstrBot 容器内访问宿主机时通常使用 host.docker.internal；同一 Docker 网络可使用服务名。"
+  },
+  "timeout": {
+    "type": "int",
+    "description": "请求超时（秒）",
+    "default": 30,
+    "slider": {
+      "min": 1,
+      "max": 120,
+      "step": 1
+    }
+  },
+  "access": {
+    "type": "object",
+    "description": "访问控制",
+    "items": {
+      "mode": {
+        "type": "string",
+        "description": "名单模式",
+        "default": "whitelist",
+        "options": [
+          "whitelist",
+          "blacklist"
+        ],
+        "labels": [
+          "白名单（默认拒绝）",
+          "黑名单（默认允许）"
+        ],
+        "subtitles": [
+          "只有规则中列出的能力允许使用",
+          "只有规则中列出的能力禁止使用"
+        ]
+      },
+      "rules": {
+        "type": "template_list",
+        "description": "用户权限规则",
+        "default": [],
+        "templates": {
+          "user_access": {
+            "name": "用户权限",
+            "display_item": "label",
+            "items": {
+              "label": {
+                "type": "string",
+                "description": "备注",
+                "default": ""
+              },
+              "user_ids": {
+                "type": "list",
+                "description": "用户 ID",
+                "default": [],
+                "_special": "sender_id"
+              },
+              "capabilities": {
+                "type": "list",
+                "description": "能力",
+                "default": [],
+                "render_type": "checkbox",
+                "options": [
+                  "gtnh.status",
+                  "gtnh.players",
+                  "gtnh.whitelist.read",
+                  "gtnh.whitelist.write",
+                  "gtnh.control.start",
+                  "gtnh.control.stop",
+                  "gtnh.control.restart",
+                  "gtnh.backup.read",
+                  "gtnh.backup.start",
+                  "gtnh.backup.restore",
+                  "gtnh.backup.rollback",
+                  "gtnh.backup.delete"
+                ],
+                "labels": [
+                  "查询服务状态",
+                  "查询在线玩家",
+                  "查询白名单",
+                  "增删白名单",
+                  "启动服务",
+                  "停止服务",
+                  "重启服务",
+                  "查询备份与任务",
+                  "触发备份",
+                  "恢复备份",
+                  "撤销恢复/回滚",
+                  "永久删除备份"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
