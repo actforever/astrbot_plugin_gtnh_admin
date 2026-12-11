@@ -17,6 +17,25 @@ AstrBot/data/plugins/astrbot_plugin_redstinger/
 Docker 时，应填写容器可访问的地址。AstrBot 不应公开 redstinger 端口，否则
 可以绕过插件直接调用后端。
 
+## 构建安装包
+
+在项目根目录运行：
+
+```powershell
+.\scripts\build.ps1
+```
+
+脚本要求工作区已经提交，从 Git `HEAD` 构建
+`dist/astrbot_plugin_redstinger-<version>.zip`，并检查元数据、入口、配置
+Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件安装”上传该 ZIP。
+
+仅需检查当前已提交版本时，可以传入 `-AllowUncommitted`；工作区中的未提交
+源码仍不会进入安装包：
+
+```powershell
+.\scripts\build.ps1 -AllowUncommitted
+```
+
 ## 权限
 
 默认使用白名单并拒绝所有用户，安装后必须在插件配置中添加规则。
