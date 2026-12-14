@@ -1,7 +1,7 @@
 name: astrbot_plugin_redstinger
 display_name: redstinger 管理
 author: pinec
-version: "0.1.0"
+version: "0.1.1"
 desc: |
   通过 AstrBot 查询和控制 redstinger 管理的 GTNH 服务。
 short_desc: 查询玩家、白名单、服务状态与备份，并执行显式管理操作。
