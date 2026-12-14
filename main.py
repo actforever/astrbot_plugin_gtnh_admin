@@ -10,7 +10,7 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
 
 from .policy import allowed
-from .protocol import RedstingerError, parse_response
+from .protocol import RedstingerError, format_reply, parse_response
 
 
 class RedstingerPlugin(Star):
@@ -63,14 +63,6 @@ class RedstingerPlugin(Star):
 
         return parse_response(response.status, payload, trace_id)
 
-    @staticmethod
-    def _format(payload: dict[str, Any]) -> str:
-        message = str(payload.get("message") or "ok")
-        data = payload.get("data")
-        if data is None:
-            return message
-        return f"{message}\n{json.dumps(data, ensure_ascii=False, indent=2)}"
-
     async def _invoke(
         self,
         event: AstrMessageEvent,
@@ -84,7 +76,7 @@ class RedstingerPlugin(Star):
         if not self._can_use(event, capability):
             return f"无权使用能力：{capability}"
         try:
-            return self._format(
+            return format_reply(
                 await self._request(path, method=method, params=params, body=body)
             )
         except (RedstingerError, aiohttp.ClientError, TimeoutError) as exc:
