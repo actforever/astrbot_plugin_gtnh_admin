@@ -1,11 +1,11 @@
 # redstinger-astrbot-plugin
 
-AstrBot 插件项目，目录名为 `astrbot_plugin_redstinger`。插件通过 HTTP 调用
+AstrBot 插件项目，源码目录名为 `redstinger-astrbot-plugin`。插件通过 HTTP 调用
 [redstinger](../redstinger)，身份与权限治理全部留在 AstrBot 侧。
 
 ## 安装
 
-把本目录放到 AstrBot 的插件目录：
+手动安装时，将源码复制到以下目录，保留原插件标识。
 
 ```text
 AstrBot/data/plugins/astrbot_plugin_redstinger/
