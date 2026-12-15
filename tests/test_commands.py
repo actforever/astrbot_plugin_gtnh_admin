@@ -20,19 +20,39 @@ class CommandTests(unittest.TestCase):
 
     def test_help_scope(self):
         overview = parse_command("rs help")
-        self.assertEqual(overview.splitlines()[0], "rs|redstinger COMMAND help")
-        self.assertIn("rs backup restore <FILENAME|BACKUP_ID>", overview)
+        self.assertTrue(overview.startswith("Usage:  rs COMMAND [ARGS]"))
+        for label in ("Common Commands:", "Management Commands:", "rs COMMAND help"):
+            self.assertIn(label, overview)
         self.assertEqual(
             {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
         )
-        for name in COMMANDS:
-            self.assertIn("rs " + name, overview)
         for group in ("backup", "control", "rcon", "rcon whitelist"):
             help_text = parse_command(f"rs {group} help")
+            self.assertIn("Commands:", help_text)
             for name in COMMANDS:
-                self.assertEqual(
-                    "rs " + name in help_text, name.startswith(group + " ")
-                )
+                if name.startswith(group + " "):
+                    self.assertIn(
+                        "  " + name.removeprefix(group + " ") + " ", help_text
+                    )
+        self.assertNotIn("rollback", parse_command("rs control help"))
+        self.assertNotIn("status", parse_command("rs backup help"))
+
+    def test_command_usage(self):
+        for name, argument in (
+            ("backup restore", "BACKUP_ID|FILENAME"),
+            ("backup inspect", "[TARGET]"),
+            ("backup history", "[OPERATION_ID]"),
+            ("backup rollback", "OPERATION_ID"),
+            ("backup delete", "BACKUP_ID"),
+            ("rcon whitelist add", "PLAYER_NAME"),
+        ):
+            text = parse_command(f"redstinger {name} help")
+            self.assertEqual(text.splitlines()[0], f"Usage:  rs {name} {argument}")
+            self.assertIn("Example:", text)
+            self.assertEqual(text, parse_command(f"rs {name} one two"))
+        self.assertEqual(
+            parse_command("rs control stop help"), "Usage:  rs control stop\n\n停止服务"
+        )
 
     def test_write_routes(self):
         for text, path, capability, params in [

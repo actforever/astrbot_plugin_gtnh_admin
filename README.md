@@ -64,17 +64,19 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ## 指令
 
 以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。所有 `rs` 均可写作
-`redstinger`。输入 `/rs help` 查看完整列表，输入 `/rs backup help`、
+`redstinger`。输入 `/rs help` 查看总帮助，输入 `/rs backup help`、
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
-帮助由插件本地生成。
+帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
+`/rs backup restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
+总帮助分为常用命令和管理分组，分组帮助列出对应子命令。
 
 ### RCON（默认分组）
 
 ```text
 /rs list
 /rs whitelist
-/rs whitelist add Steve
-/rs whitelist remove Steve
+/rs whitelist add PLAYER_NAME
+/rs whitelist remove PLAYER_NAME
 ```
 
 `/rs list` 等同于 `/rs rcon list`，查询在线玩家。
@@ -94,14 +96,15 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ```text
 /rs backup list
-/rs backup inspect [latest|BACKUP_ID|OPERATION_ID|FILENAME]
-/rs backup history [operation_id]
+/rs backup inspect [TARGET]
+/rs backup history [OPERATION_ID]
 /rs backup start
-/rs backup restore <FILENAME|BACKUP_ID>
-/rs backup rollback <operation_id>
-/rs backup delete <backup_id>
+/rs backup restore BACKUP_ID|FILENAME
+/rs backup rollback OPERATION_ID
+/rs backup delete BACKUP_ID
 ```
 
+`TARGET` 可填备份 ID、任务 ID、完整文件名或 `latest`。
 备份列表仅展示 `ready` 记录，以 Markdown 表格列出 id、filename 和 size（1 GB = 10 亿字节）。
 列表和历史默认显示 UUID 前 8 位，前缀重复时自动延长。可输入至少 4 位十六进制前缀或完整 UUID，
 不区分大小写，可省略连字符。匹配多条记录时不会执行操作。
