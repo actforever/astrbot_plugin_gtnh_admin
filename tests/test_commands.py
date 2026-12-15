@@ -70,9 +70,9 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(overview.startswith("命令用法："))
         for label in (
             "命令示例：",
-            "子命令列表：",
+            "命令列表：",
             "`rs COMMAND help`",
-            "> 所有命令均支持下划线连接，例如`rs_backup_list`",
+            "> 支持下划线命令书写风格，例如`rs_backup_list`",
         ):
             self.assertIn(label, overview)
         self.assertEqual(
@@ -80,30 +80,32 @@ class CommandTests(unittest.TestCase):
         )
         for group in ("backup", "control", "rcon", "rcon whitelist"):
             help_text = parse_command(f"rs {group} help")
-            self.assertIn("Commands:", help_text)
+            self.assertIn("命令列表：", help_text)
+            if group != "rcon whitelist":
+                for form in (f"rs {group}", f"rs_{group}", f"rs_{group}_help"):
+                    self.assertEqual(parse_command(form), help_text)
             for name in COMMANDS:
                 if name.startswith(group + " "):
-                    self.assertIn(
-                        "  " + name.removeprefix(group + " ") + " ", help_text
-                    )
+                    self.assertIn("- `rs " + name, help_text)
         self.assertNotIn("rollback", parse_command("rs control help"))
         self.assertNotIn("status", parse_command("rs backup help"))
 
     def test_command_usage(self):
         for name, argument in (
             ("backup restore", "BACKUP_ID|FILENAME"),
-            ("backup inspect", "[TARGET]"),
+            ("backup inspect", "[latest|BACKUP_ID|OPERATION_ID|FILENAME]"),
             ("backup history", "[OPERATION_ID]"),
             ("backup rollback", "OPERATION_ID"),
             ("backup delete", "BACKUP_ID"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
             text = parse_command(f"rs {name} help")
-            self.assertEqual(text.splitlines()[0], f"Usage:  rs {name} {argument}")
-            self.assertIn("Example:", text)
+            self.assertIn(f"- `rs {name} {argument}`", text)
+            self.assertIn("命令示例：", text)
             self.assertEqual(text, parse_command(f"rs {name} one two"))
         self.assertEqual(
-            parse_command("rs control stop help"), "Usage:  rs control stop\n\n停止服务"
+            parse_command("rs control stop help"),
+            "命令用法：\n\n- `rs control stop`\n\n> 停止服务",
         )
 
     def test_write_routes(self):

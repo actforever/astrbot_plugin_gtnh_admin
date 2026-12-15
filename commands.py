@@ -43,9 +43,9 @@ COMMANDS = {
 
 
 GROUPS = {
-    "rcon": "查询在线玩家，管理白名单",
-    "control": "查询服务状态，启动、停止或重启服务",
-    "backup": "管理备份、恢复存档和回滚任务",
+    "rcon": "通过RCON连接到服务器并执行指令",
+    "control": "查询服务进程状态，启动、停止或重启服务",
+    "backup": "管理备份、恢复存档以及操作回滚",
 }
 
 # AstrBot 按首个单词匹配命令，只有命令部分使用下划线别名。
@@ -60,8 +60,8 @@ ALIASES = {"rs_help"} | {
 }
 
 DESCRIPTIONS = {
-    "rcon list": "查看在线玩家和人数",
-    "rcon whitelist list": "查看白名单",
+    "rcon list": "列出在线玩家列表",
+    "rcon whitelist list": "列出白名单列表",
     "rcon whitelist add": "将玩家加入白名单",
     "rcon whitelist remove": "将玩家移出白名单",
     "control status": "查看服务状态",
@@ -79,7 +79,7 @@ DESCRIPTIONS = {
 
 ARGUMENTS = {
     "backup history": "[OPERATION_ID]",
-    "backup inspect": "[TARGET]",
+    "backup inspect": "[latest|BACKUP_ID|OPERATION_ID|FILENAME]",
     "backup restore": "BACKUP_ID|FILENAME",
 }
 
@@ -89,60 +89,52 @@ def usage(name: str) -> str:
     return f"{name} {argument}".rstrip()
 
 
-def _rows(entries: dict[str, str]) -> str:
-    width = max(map(len, entries))
-    return "\n".join(f"  {label:<{width}}  {text}" for label, text in entries.items())
-
-
 OVERVIEW = """命令用法：
 
-- `rs help`：查看当前文档
-- `rs COMMAND help`：查看指定的子命令用法
-- `rs COMMAND [ARGS]`：执行命令
+- `rs help`：打印当前帮助文档
+- `rs COMMAND help`：打印指定的子命令帮助文档
+- `rs COMMAND [ARGS]`：执行子命令
 
-> 若不提供分组，则默认使用`rcon`命令分组
+
+> 控制服务进程、备份以及指令执行
 >
-> 所有命令均支持下划线连接，例如`rs_backup_list`
+> 子命令缺省时默认使用`rcon`子命令
+>
+>
+> 支持下划线命令书写风格，例如`rs_backup_list`
+>
 
 命令示例：
 
-- `rs list`：查看在线玩家和人数
-- `rs whitelist`：查看白名单
+- `rs list`：列出在线玩家列表
+- `rs whitelist`：列出白名单列表
 - `rs control status`：查看服务状态
-- `rs backup list`：列出可用备份
-- `rs help`：查看总帮助
+- `rs backup list`：列出可用备份列表
+- `rs help`：打印当前帮助文档
 
-子命令列表：
 
-- `rcon`：通过RCON连接到服务器并执行命令
-- `control`：查询服务状态，启动、停止或重启服务
-- `backup`：管理备份、恢复存档和回滚任务"""
+命令列表：
+
+- `rs rcon`：通过RCON连接到服务器并执行指令
+- `rs control`：查询服务进程状态，启动、停止或重启服务
+- `rs backup`：管理备份、恢复存档以及操作回滚"""
 
 
 def help_text(group: str = "") -> str:
     if not group:
         return OVERVIEW
     title = "管理白名单" if group == "rcon whitelist" else GROUPS[group]
-    entries = {
-        usage(name).removeprefix(group + " "): DESCRIPTIONS[name]
+    command = "[COMMAND]" if group == "rcon whitelist" else "COMMAND"
+    entries = "\n".join(
+        f"- `rs {usage(name)}`：{DESCRIPTIONS[name]}"
         for name in COMMANDS
         if name.startswith(group + " ")
-    }
-    prefix = "whitelist" if group == "rcon whitelist" else group
-    command = "[COMMAND]" if prefix == "whitelist" else "COMMAND"
-    text = f"Usage:  rs {prefix} {command} [ARGS]\n\n{title}\n\nCommands:\n{_rows(entries)}"
-    if group == "backup":
-        text += (
-            "\n\nTARGET 可填备份 ID、任务 ID、完整文件名或 latest。"
-            "\nID 可使用至少 4 位的唯一前缀。"
-        )
-    if group.startswith("rcon"):
-        text += "\n\nrs whitelist 等同于 rs rcon whitelist list。"
-    return text
+    )
+    return f"命令用法：\n\n- `rs {group} {command} [ARGS]`\n\n> {title}\n\n命令列表：\n\n{entries}"
 
 
 def command_help(name: str) -> str:
-    text = f"Usage:  rs {usage(name)}\n\n{DESCRIPTIONS[name]}"
+    text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     example = {
         "backup inspect": "52073e69",
         "backup history": "a1b2c3d4",
@@ -152,10 +144,8 @@ def command_help(name: str) -> str:
         "rcon whitelist add": "Steve",
         "rcon whitelist remove": "Steve",
     }.get(name)
-    if name == "backup inspect":
-        text += "\nTARGET 可填备份 ID、任务 ID、完整文件名或 latest。"
     if example:
-        text += f"\n\nExample:\n  rs {name} {example}"
+        text += f"\n\n命令示例：\n\n- `rs {name} {example}`"
     return text
 
 
