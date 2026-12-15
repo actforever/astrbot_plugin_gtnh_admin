@@ -142,10 +142,11 @@ def format_reply(payload: dict[str, Any]) -> str:
     if not isinstance(data, dict):
         return message
     if "players" in data:
-        names = "、".join(data["players"]) or "无"
+        names = "、".join(data["players"])
+        suffix = f"：{names}" if names else ""
         if "max_players" in data:
-            return f"在线玩家（{data['online_count']}/{data['max_players']}）：{names}"
-        return f"白名单（{data['count']} 人）：{names}"
+            return f"在线玩家（{data['online_count']}/{data['max_players']}）{suffix}"
+        return f"白名单（{data['count']} 人）{suffix}"
     if "whitelisted" in data:
         if data["whitelisted"]:
             return f"{data['player_name']} 已在白名单中"

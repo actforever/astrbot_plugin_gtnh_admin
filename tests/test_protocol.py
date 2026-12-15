@@ -44,7 +44,18 @@ class ProtocolTests(unittest.TestCase):
         data = {"players": ["Steve"], "online_count": 1, "max_players": 20}
         self.assertEqual(format_reply({"data": data}), "在线玩家（1/20）：Steve")
         self.assertEqual(
-            format_reply({"data": {"players": [], "count": 0}}), "白名单（0 人）：无"
+            format_reply({"data": {"players": [], "count": 0}}), "白名单（0 人）"
+        )
+
+        self.assertEqual(
+            format_reply(
+                {"data": {"players": [], "online_count": 0, "max_players": 20}}
+            ),
+            "在线玩家（0/20）",
+        )
+        self.assertEqual(
+            format_reply({"data": {"players": ["Steve"], "count": 1}}),
+            "白名单（1 人）：Steve",
         )
 
     def test_inspect_by_id_or_filename(self):
