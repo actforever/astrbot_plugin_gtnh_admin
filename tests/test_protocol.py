@@ -58,6 +58,27 @@ class ProtocolTests(unittest.TestCase):
             "白名单（1 人）：Steve",
         )
 
+    def test_whitelist_change_uses_backend_confirmation(self):
+        for member, changed, message in (
+            (True, True, "已将 Steve 加入白名单"),
+            (True, False, "Steve 已在白名单中，无需重复添加"),
+            (False, True, "已将 Steve 移出白名单"),
+            (False, False, "Steve 不在白名单中，无需移除"),
+        ):
+            data = {
+                "player_name": "Steve",
+                "changed": changed,
+                "whitelisted": member,
+                "response": "raw",
+            }
+            self.assertEqual(format_reply({"message": message, "data": data}), message)
+        self.assertEqual(
+            format_reply(
+                {"message": "ok", "data": {"player_name": "Steve", "whitelisted": True}}
+            ),
+            "Steve 已在白名单中",
+        )
+
     def test_inspect_by_id_or_filename(self):
         uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
         item = {

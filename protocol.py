@@ -147,7 +147,7 @@ def format_reply(payload: dict[str, Any]) -> str:
         if "max_players" in data:
             return f"在线玩家（{data['online_count']}/{data['max_players']}）{suffix}"
         return f"白名单（{data['count']} 人）{suffix}"
-    if "whitelisted" in data:
+    if "whitelisted" in data and "changed" not in data:
         if data["whitelisted"]:
             return f"{data['player_name']} 已在白名单中"
         return f"{data['player_name']} 不在白名单中或已被移除"

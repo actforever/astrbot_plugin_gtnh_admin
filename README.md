@@ -93,6 +93,8 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 `/rs whitelist`、`/rs whitelist list`、`/rs rcon whitelist` 和
 `/rs_rcon_whitelist_list` 均查询白名单。
 
+在线玩家和白名单为空时只显示人数。新版后端在增删白名单前先查询，插件直接显示本次修改成功或无需修改的提示。旧版后端只能显示最终成员状态。
+
 ### 服务控制
 
 ```text
