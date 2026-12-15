@@ -25,10 +25,10 @@ COMMANDS = {
     "control stop": Command("gtnh.control.stop", "control/stop", "POST"),
     "control restart": Command("gtnh.control.restart", "control/restart", "POST"),
     "backup list": Command("gtnh.backup.read", "backup/list"),
-    "backup status": Command(
-        "gtnh.backup.read", "backup/status", argument="operation_id"
+    "backup inspect": Command("gtnh.backup.read", "backup/inspect", argument="id"),
+    "backup history": Command(
+        "gtnh.backup.read", "backup/history", argument="operation_id"
     ),
-    "backup history": Command("gtnh.backup.read", "backup/history"),
     "backup start": Command("gtnh.backup.start", "rcon/backup/start", "POST"),
     "backup restore": Command(
         "gtnh.backup.restore", "backup/restore", "POST", "backup_id"
@@ -45,17 +45,19 @@ COMMANDS = {
 def usage(name: str) -> str:
     command = COMMANDS[name]
     line = f"rs {name}"
-    if name == "backup status":
-        line += " [latest|操作ID]"
+    if name == "backup history":
+        line += " [operation_id]"
+    elif name == "backup inspect":
+        line += " [latest|BACKUP_ID|OPERATION_ID|FILENAME]"
+    elif name == "backup restore":
+        line += " <FILENAME|BACKUP_ID>"
     elif command.argument:
         line += f" <{command.argument}>"
     return line
 
 
 def help_text(group: str = "") -> str:
-    lines = ["rs 可写作 redstinger，输入 rs <分组> help 查看分组用法。"]
-    if group in ("", "rcon", "rcon whitelist"):
-        lines.append("rcon 可省略，rs whitelist 等同于 rs rcon whitelist list。")
+    lines = ["rs|redstinger COMMAND help"]
     lines.extend(
         usage(name) for name in COMMANDS if not group or name.startswith(group + " ")
     )
@@ -81,10 +83,18 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
     command = COMMANDS.get(name)
     if not command:
         return "未知命令。\n" + help_text(group)
-    if name == "backup status" and (
+    if name == "backup inspect" and (
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):
         return command, None
+    if name == "backup history" and not words:
+        return command, None
+    if (
+        name in ("backup restore", "backup inspect")
+        and words
+        and words[-1].lower().endswith(".zip")
+    ):
+        return command, {"filename": message.strip().split(maxsplit=3)[3]}
     if command.argument and len(words) == 1:
         return command, {command.argument: words[0]}
     if command.argument or words:

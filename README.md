@@ -94,15 +94,24 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ```text
 /rs backup list
-/rs backup status [latest|操作ID]
-/rs backup history
+/rs backup inspect [latest|BACKUP_ID|OPERATION_ID|FILENAME]
+/rs backup history [operation_id]
 /rs backup start
-/rs backup restore <backup_id>
+/rs backup restore <FILENAME|BACKUP_ID>
 /rs backup rollback <operation_id>
 /rs backup delete <backup_id>
 ```
 
-省略任务 ID 时查询最近一次任务。回滚使用恢复或回滚历史中的操作 UUID。
+备份列表仅展示 `ready` 记录，以 Markdown 表格列出 id、filename 和 size（1 GB = 10 亿字节）。
+列表和历史默认显示 UUID 前 8 位，前缀重复时自动延长。可输入至少 4 位十六进制前缀或完整 UUID，
+不区分大小写，可省略连字符。匹配多条记录时不会执行操作。
+
+- restore、delete 使用备份 ID。inspect 和 restore 也支持精确匹配完整文件名（含 .zip）。
+- rs backup inspect 52073e69 展示完整 UUID、文件名、显示名称、创建时间（ZIP 修改时间）、大小、状态和描述。
+- inspect 也接受任务 ID，展示完整任务 ID、创建时间、状态、回滚可用性和关联 ID。省略参数或传 latest 查询最近任务。
+- 插件通过现有的列表、历史和任务状态接口实现 inspect。若 ID 同时匹配备份和任务，请输入更长的前缀。
+- history、rollback 使用任务 ID。history 不带参数列出所有任务，带 ID 时只查看匹配的任务。
+
 停止、重启、恢复、回滚和删除通过权限检查后立即提交，无需二次确认。
 旧版平铺命令已改为分组形式，
 例如 `/redstinger players` 改为 `/rs list`，`/redstinger status` 改为
@@ -125,7 +134,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - 指令和 LLM 工具只输出文字。服务状态直接使用后端消息，名单和备份查询保留必要信息及操作所需的 ID。
 
 - HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
-  `rs backup status` 查询结果。
+  `rs backup inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，错误回复中也会显示该值，便于对照后端日志。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。

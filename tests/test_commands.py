@@ -20,6 +20,8 @@ class CommandTests(unittest.TestCase):
 
     def test_help_scope(self):
         overview = parse_command("rs help")
+        self.assertEqual(overview.splitlines()[0], "rs|redstinger COMMAND help")
+        self.assertIn("rs backup restore <FILENAME|BACKUP_ID>", overview)
         self.assertEqual(
             {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
         )
@@ -77,6 +79,27 @@ class CommandTests(unittest.TestCase):
                 )
                 self.assertIsInstance(parse_command("rs " + text + " confirm"), str)
 
+    def test_restore_filename(self):
+        for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
+            self.assertEqual(
+                parse_command("rs backup restore " + filename),
+                (COMMANDS["backup restore"], {"filename": filename}),
+            )
+
+    def test_inspect_and_history(self):
+        for text, key, value in (
+            ("inspect", "filename", "World  1.zip"),
+            ("inspect", "id", "52073e69"),
+            ("history", "operation_id", "abcd"),
+            ("rollback", "operation_id", "abcd"),
+            ("delete", "backup_id", "abcd"),
+            ("restore", "backup_id", "abcd"),
+        ):
+            _cmd, params = parse_command(f"rs backup {text} {value}")
+            self.assertEqual(params, {key: value})
+        self.assertNotIn("rs backup status", parse_command("rs help"))
+        self.assertIsInstance(parse_command("rs backup status"), str)
+
     def test_queries(self):
         for text in ("backup list", "backup history", "control status", "rcon list"):
             cmd, params = parse_command("rs " + text)
@@ -84,10 +107,11 @@ class CommandTests(unittest.TestCase):
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
             )
         self.assertEqual(
-            parse_command("rs backup status"), parse_command("rs backup status latest")
+            parse_command("rs backup inspect"), (COMMANDS["backup inspect"], None)
         )
         self.assertEqual(
-            parse_command("rs backup status xyz")[1], {"operation_id": "xyz"}
+            parse_command("rs backup inspect latest"),
+            (COMMANDS["backup inspect"], None),
         )
 
     def test_invalid_input_never_dispatches(self):
@@ -99,6 +123,6 @@ class CommandTests(unittest.TestCase):
             "whitelist add",
             "list extra",
             "backup restore a b",
-            "backup status latest extra",
+            "backup inspect latest extra",
         ):
             self.assertIsInstance(parse_command("rs " + text), str)

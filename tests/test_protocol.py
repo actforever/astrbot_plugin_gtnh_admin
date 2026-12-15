@@ -1,6 +1,14 @@
 import unittest
 
-from protocol import RedstingerError, format_reply, parse_response
+from protocol import (
+    RedstingerError,
+    format_reply,
+    id_prefix,
+    inspect_backup,
+    inspect_task,
+    parse_response,
+    resolve_record,
+)
 
 
 class ProtocolTests(unittest.TestCase):
@@ -39,11 +47,101 @@ class ProtocolTests(unittest.TestCase):
             format_reply({"data": {"players": [], "count": 0}}), "白名单（0 人）：无"
         )
 
-    def test_backup_replies_keep_action_ids(self):
-        item = {"filename": "a.zip", "size": 12, "status": "ready", "id": "abc"}
+    def test_inspect_by_id_or_filename(self):
+        uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
+        item = {
+            "id": uid,
+            "filename": "a.zip",
+            "size": 7815719,
+            "created_at": "2026-12-08T09:37:20Z",
+            "status": "ready",
+        }
+        data = {"data": {"backups": [item]}}
+        for value in ("5207", "52073E69", "52073e69-65", uid, uid.replace("-", "")):
+            self.assertEqual(resolve_record(data, "backup_id", id_prefix(value)), item)
+        details = inspect_backup(resolve_record(data, "filename", "a.zip"))
+        for field in (uid, "a.zip", item["created_at"], "0.0078 GB"):
+            self.assertIn(field, details)
+        for value in ("", "abc", "5207-", "52-07", "xyz1", uid + "0"):
+            with self.assertRaises(RedstingerError):
+                id_prefix(value)
+        for rows in (
+            [],
+            [item, item],
+            [dict(item, filename="A.zip")],
+            [dict(item, id=None)],
+            None,
+        ):
+            with self.assertRaises(RedstingerError):
+                resolve_record({"data": {"backups": rows}}, "filename", "a.zip")
+
+    def test_inspect_matches_across_backups_and_tasks(self):
+        backup = {"id": "52073e69-6597-44e7-9c4c-19a3d3953262"}
+        task = {
+            "operation_id": "52074e69-6597-44e7-9c4c-19a3d3953262",
+            "backup_id": backup["id"],
+            "action": "restore",
+            "state": "failed",
+            "created_at": "2026-12-08",
+            "error": "恢复失败",
+            "can_rollback": False,
+        }
+        listing = {"data": {"backups": [backup]}}
+        history = {"data": {"operations": [task]}}
+        with self.assertRaisesRegex(RedstingerError, "多条"):
+            resolve_record(listing, "id", "5207", history=history)
         self.assertEqual(
-            format_reply({"data": {"backups": [item]}}),
-            "a.zip（可用，12 字节），备份 ID 为 abc",
+            resolve_record(listing, "id", "52073", history=history), backup
+        )
+        result = inspect_task(resolve_record(listing, "id", "52074", history=history))
+        for field in (
+            task["operation_id"],
+            backup["id"],
+            "2026-12-08",
+            "恢复失败",
+            "可回滚：否",
+        ):
+            self.assertIn(field, result)
+        self.assertEqual(inspect_task({"state": "idle"}), "暂无恢复或回滚任务")
+
+    def test_collision_and_task_ids(self):
+        uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
+        other = uid.replace("6597", "1234")
+        for key, collection, field in (
+            ("backup_id", "backups", "id"),
+            ("operation_id", "operations", "operation_id"),
+        ):
+            rows = [
+                {
+                    field: x,
+                    "state": "succeeded",
+                    "can_rollback": True,
+                    "filename": "a.zip",
+                    "size": 12,
+                    "status": "ready",
+                }
+                for x in (uid, other)
+            ]
+            data = {"data": {collection: rows}}
+            with self.assertRaises(RedstingerError):
+                resolve_record(data, key, "52073e69")
+            self.assertEqual(resolve_record(data, key, "52073e696597"), rows[0])
+            output = format_reply(data)
+            self.assertIn("52073e696597", output)
+            self.assertNotIn(uid, output)
+            self.assertIn("52073e691234", output)
+        self.assertEqual(
+            format_reply({"message": "已提交", "data": {"operation_id": uid}}),
+            "已提交，任务 ID 为 52073e69",
+        )
+
+    def test_backup_replies_keep_action_ids(self):
+        item = {"filename": "a|b.zip", "size": 7815719, "status": "ready", "id": "abc"}
+        hidden = [{"status": "pending"}, {"status": "invalid"}]
+        self.assertEqual(format_reply({"data": {"backups": hidden}}), "暂无可用备份")
+        self.assertEqual(
+            format_reply({"data": {"backups": [item, *hidden]}}),
+            "| id | filename | size |\n| --- | --- | ---: |\n| abc | a\\|b.zip | 0.0078 GB |",
         )
         task = {"operation_id": "xyz", "state": "succeeded", "can_rollback": True}
         self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功，可回滚")
