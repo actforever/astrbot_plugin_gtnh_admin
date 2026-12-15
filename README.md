@@ -74,11 +74,11 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
 | `/rs backup inspect World_1.zip` | `/rs_backup_inspect World_1.zip` |
 
-输入 `/rs help` 查看总帮助，输入 `/rs backup help`、
+输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs backup help`、
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
 帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
 `/rs backup restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-总帮助分为常用命令和管理分组，分组帮助列出对应子命令。
+总帮助以 Markdown 展示命令用法、命令示例和子命令列表，分组帮助列出对应子命令。
 
 ### RCON（默认分组）
 

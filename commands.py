@@ -94,22 +94,34 @@ def _rows(entries: dict[str, str]) -> str:
     return "\n".join(f"  {label:<{width}}  {text}" for label, text in entries.items())
 
 
+OVERVIEW = """命令用法：
+
+- `rs help`：查看当前文档
+- `rs COMMAND help`：查看指定的子命令用法
+- `rs COMMAND [ARGS]`：执行命令
+
+> 若不提供分组，则默认使用`rcon`命令分组
+>
+> 所有命令均支持下划线连接，例如`rs_backup_list`
+
+命令示例：
+
+- `rs list`：查看在线玩家和人数
+- `rs whitelist`：查看白名单
+- `rs control status`：查看服务状态
+- `rs backup list`：列出可用备份
+  `rs help`：查看总帮助
+
+子命令列表：
+
+- `rcon`：通过RCON连接到服务器并执行命令
+- `control`：查询服务状态，启动、停止或重启服务
+- `backup`：管理备份、恢复存档和回滚任务"""
+
+
 def help_text(group: str = "") -> str:
     if not group:
-        common = {
-            "list": DESCRIPTIONS["rcon list"],
-            "whitelist": DESCRIPTIONS["rcon whitelist list"],
-            "control status": DESCRIPTIONS["control status"],
-            "backup list": DESCRIPTIONS["backup list"],
-            "help": "查看总帮助",
-        }
-        return (
-            "Usage:  rs COMMAND [ARGS]\n\n"
-            "管理 GTNH 服务。默认分组为 rcon。命令可用下划线连接，例如 rs_backup_list。\n\n"
-            f"Common Commands:\n{_rows(common)}\n\n"
-            f"Management Commands:\n{_rows(GROUPS)}\n\n"
-            "使用 rs COMMAND help 查看用法，例如 rs backup help。"
-        )
+        return OVERVIEW
     title = "管理白名单" if group == "rcon whitelist" else GROUPS[group]
     entries = {
         usage(name).removeprefix(group + " "): DESCRIPTIONS[name]

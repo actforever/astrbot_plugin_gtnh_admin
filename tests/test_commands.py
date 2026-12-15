@@ -18,6 +18,10 @@ class CommandTests(unittest.TestCase):
                         (COMMANDS["rcon whitelist list"], None),
                     )
 
+    def test_bare_rs_returns_overview(self):
+        for message in ("/rs", "rs"):
+            self.assertEqual(parse_command(message), parse_command("/rs help"))
+
     def test_underscore_aliases(self):
         self.assertEqual(parse_command("/rs_help"), parse_command("/rs help"))
         for name in (
@@ -63,8 +67,13 @@ class CommandTests(unittest.TestCase):
 
     def test_help_scope(self):
         overview = parse_command("rs help")
-        self.assertTrue(overview.startswith("Usage:  rs COMMAND [ARGS]"))
-        for label in ("Common Commands:", "Management Commands:", "rs COMMAND help"):
+        self.assertTrue(overview.startswith("命令用法："))
+        for label in (
+            "命令示例：",
+            "子命令列表：",
+            "`rs COMMAND help`",
+            "> 所有命令均支持下划线连接，例如`rs_backup_list`",
+        ):
             self.assertIn(label, overview)
         self.assertEqual(
             {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
