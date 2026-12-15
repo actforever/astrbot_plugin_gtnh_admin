@@ -9,7 +9,7 @@ from astrbot.api import AstrBotConfig
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
 
-from .commands import parse_command
+from .commands import ALIASES, parse_command
 from .policy import allowed
 from .protocol import (
     RedstingerError,
@@ -128,7 +128,7 @@ class RedstingerPlugin(Star):
         except (RedstingerError, aiohttp.ClientError, TimeoutError) as exc:
             return f"调用 redstinger 失败：{exc}"
 
-    @filter.command("rs", alias={"redstinger"})
+    @filter.command("rs", alias=ALIASES)
     async def rs(self, event: AstrMessageEvent):
         """管理 GTNH 服务，输入 rs help 查看命令。"""
         result = parse_command(event.get_message_str())

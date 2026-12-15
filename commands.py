@@ -48,6 +48,17 @@ GROUPS = {
     "backup": "管理备份、恢复存档和回滚任务",
 }
 
+# AstrBot 按首个单词匹配命令，只有命令部分使用下划线别名。
+_COMMAND_NAMES = {*GROUPS, *COMMANDS, "rcon whitelist", "whitelist"}
+_COMMAND_NAMES.update(
+    name.removeprefix("rcon ") for name in COMMANDS if name.startswith("rcon ")
+)
+ALIASES = {"rs_help"} | {
+    "rs_" + name.replace(" ", "_") + suffix
+    for name in _COMMAND_NAMES
+    for suffix in ("", "_help")
+}
+
 DESCRIPTIONS = {
     "rcon list": "查看在线玩家和人数",
     "rcon whitelist list": "查看白名单",
@@ -94,7 +105,7 @@ def help_text(group: str = "") -> str:
         }
         return (
             "Usage:  rs COMMAND [ARGS]\n\n"
-            "管理 GTNH 服务。rs 可写作 redstinger，默认分组为 rcon。\n\n"
+            "管理 GTNH 服务。默认分组为 rcon。命令可用下划线连接，例如 rs_backup_list。\n\n"
             f"Common Commands:\n{_rows(common)}\n\n"
             f"Management Commands:\n{_rows(GROUPS)}\n\n"
             "使用 rs COMMAND help 查看用法，例如 rs backup help。"
@@ -137,7 +148,11 @@ def command_help(name: str) -> str:
 
 
 def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
-    # AstrBot 已匹配前缀，保留原始参数以拒绝多余输入。
+    parts = message.strip().removeprefix("/").split(maxsplit=1)
+    if not parts or (parts[0] != "rs" and parts[0] not in ALIASES):
+        return "未知命令，请输入 rs help。"
+    parts[0] = parts[0].replace("_", " ")
+    message = " ".join(parts)
     words = message.split()[1:]
     if not words or words == ["help"]:
         return help_text()

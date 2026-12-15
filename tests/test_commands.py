@@ -1,12 +1,12 @@
 import unittest
 
-from commands import COMMANDS, parse_command
+from commands import ALIASES, COMMANDS, parse_command
 from policy import CAPABILITIES
 
 
 class CommandTests(unittest.TestCase):
     def test_prefix_and_default_group(self):
-        for prefix in ("rs", "redstinger"):
+        for prefix in ("rs", "/rs"):
             for group in ("", "rcon "):
                 self.assertEqual(
                     parse_command(f"{prefix} {group}list"),
@@ -17,6 +17,49 @@ class CommandTests(unittest.TestCase):
                         parse_command(f"{prefix} {group}whitelist{suffix}"),
                         (COMMANDS["rcon whitelist list"], None),
                     )
+
+    def test_underscore_aliases(self):
+        self.assertEqual(parse_command("/rs_help"), parse_command("/rs help"))
+        for name in (
+            *COMMANDS,
+            "rcon",
+            "control",
+            "backup",
+            "rcon whitelist",
+            "whitelist",
+            "list",
+            "whitelist add",
+            "whitelist remove",
+            "whitelist list",
+        ):
+            alias = "rs_" + name.replace(" ", "_")
+            self.assertIn(alias, ALIASES)
+            self.assertIn(alias + "_help", ALIASES)
+            self.assertEqual(
+                parse_command(alias + "_help"), parse_command("rs " + name + " help")
+            )
+            self.assertEqual(parse_command("/" + alias), parse_command("/rs " + name))
+
+    def test_only_command_tokens_are_expanded(self):
+        for name, arg in (
+            ("whitelist_add", "Steve_01"),
+            ("backup_restore", "World_1  old.zip"),
+            ("backup_inspect", "a_b.zip"),
+            ("backup_delete", "abcd"),
+        ):
+            self.assertEqual(
+                parse_command(f"/rs_{name} {arg}"),
+                parse_command(f"rs {name.replace('_', ' ')} {arg}"),
+            )
+        for head in (
+            "redstinger",
+            "redstinger_control_stop",
+            "rs__control_stop",
+            "rs_control_stop_now",
+        ):
+            self.assertNotIn(head, ALIASES)
+            self.assertIsInstance(parse_command(f"/{head} control stop"), str)
+        self.assertIsInstance(parse_command("/rs_control_stop now"), str)
 
     def test_help_scope(self):
         overview = parse_command("rs help")
@@ -46,7 +89,7 @@ class CommandTests(unittest.TestCase):
             ("backup delete", "BACKUP_ID"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
-            text = parse_command(f"redstinger {name} help")
+            text = parse_command(f"rs {name} help")
             self.assertEqual(text.splitlines()[0], f"Usage:  rs {name} {argument}")
             self.assertIn("Example:", text)
             self.assertEqual(text, parse_command(f"rs {name} one two"))
@@ -92,7 +135,7 @@ class CommandTests(unittest.TestCase):
             ),
         ]:
             with self.subTest(text=text):
-                cmd, query = parse_command("redstinger " + text)
+                cmd, query = parse_command("rs " + text)
                 self.assertEqual(
                     (cmd.method, cmd.path, cmd.capability, query),
                     ("POST", path, "gtnh." + capability, params),

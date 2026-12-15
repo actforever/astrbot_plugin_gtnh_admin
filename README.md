@@ -63,8 +63,18 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 指令
 
-以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。所有 `rs` 均可写作
-`redstinger`。输入 `/rs help` 查看总帮助，输入 `/rs backup help`、
+命令统一使用 `rs`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
+命令各级可用下划线连接，参数仍用空格分隔。玩家名和文件名中的下划线保持原样。
+
+| 空格写法 | 下划线写法 |
+| --- | --- |
+| `/rs help` | `/rs_help` |
+| `/rs backup help` | `/rs_backup_help` |
+| `/rs control status` | `/rs_control_status` |
+| `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
+| `/rs backup inspect World_1.zip` | `/rs_backup_inspect World_1.zip` |
+
+输入 `/rs help` 查看总帮助，输入 `/rs backup help`、
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
 帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
 `/rs backup restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
@@ -81,7 +91,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 `/rs list` 等同于 `/rs rcon list`，查询在线玩家。
 `/rs whitelist`、`/rs whitelist list`、`/rs rcon whitelist` 和
-`/redstinger rcon whitelist list` 均查询白名单。
+`/rs_rcon_whitelist_list` 均查询白名单。
 
 ### 服务控制
 
@@ -116,9 +126,6 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - history、rollback 使用任务 ID。history 不带参数列出所有任务，带 ID 时只查看匹配的任务。
 
 停止、重启、恢复、回滚和删除通过权限检查后立即提交，无需二次确认。
-旧版平铺命令已改为分组形式，
-例如 `/redstinger players` 改为 `/rs list`，`/redstinger status` 改为
-`/rs control status`，`/redstinger backup_start` 改为 `/rs backup start`。
 
 ## LLM 工具
 
