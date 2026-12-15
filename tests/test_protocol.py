@@ -116,7 +116,8 @@ class ProtocolTests(unittest.TestCase):
                     field: x,
                     "state": "succeeded",
                     "can_rollback": True,
-                    "filename": "a.zip",
+                    "display_name": "测试备份",
+                    "created_at": "2026-12-08T09:37:20Z",
                     "size": 12,
                     "status": "ready",
                 }
@@ -136,12 +137,19 @@ class ProtocolTests(unittest.TestCase):
         )
 
     def test_backup_replies_keep_action_ids(self):
-        item = {"filename": "a|b.zip", "size": 7815719, "status": "ready", "id": "abc"}
+        item = {
+            "filename": "hidden.zip",
+            "display_name": "a|b\n存档",
+            "created_at": "2026-12-08T19:37:20.123456+00:00",
+            "size": 7815719,
+            "status": "ready",
+            "id": "abc",
+        }
         hidden = [{"status": "pending"}, {"status": "invalid"}]
         self.assertEqual(format_reply({"data": {"backups": hidden}}), "暂无可用备份")
         self.assertEqual(
             format_reply({"data": {"backups": [item, *hidden]}}),
-            "| id | filename | size |\n| --- | --- | ---: |\n| abc | a\\|b.zip | 0.0078 GB |",
+            "| ID | 名称 | 文件大小 | 创建时间 |\n| --- | --- | ---: | --- |\n| abc | a\\|b 存档 | 0.0078 GB | 2026-12-09 03:37:20 |",
         )
         task = {"operation_id": "xyz", "state": "succeeded", "can_rollback": True}
         self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功，可回滚")

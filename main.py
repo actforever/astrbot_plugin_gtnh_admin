@@ -171,7 +171,7 @@ class RedstingerPlugin(Star):
 
     @filter.llm_tool(name="redstinger_backups")
     async def backups_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 可用备份及其短 ID、文件名和大小（GB）。"""
+        """查询 GTNH 可用备份及其短 ID、显示名称、大小（GB）和创建时间。"""
         yield event.plain_result(
             await self._invoke(event, "gtnh.backup.read", "/api/v1/gtnh/backup/list")
         )

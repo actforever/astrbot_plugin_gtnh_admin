@@ -1,6 +1,7 @@
 """解析 redstinger 的统一 HTTP 响应。"""
 
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
@@ -155,14 +156,26 @@ def format_reply(payload: dict[str, Any]) -> str:
         for item in data["backups"]:
             if item.get("status") != "ready":
                 continue
-            filename = item["filename"].replace("\\", "\\\\").replace("|", "\\|")
-            filename = " ".join(filename.splitlines())
+            display_name = (
+                item["display_name"].replace("\\", "\\\\").replace("|", "\\|")
+            )
+            display_name = " ".join(display_name.splitlines())
+            created = datetime.fromisoformat(item["created_at"]).astimezone(
+                timezone(timedelta(hours=8))
+            )
             rows.append(
-                f"| {_short_id(item['id'], width)} | {filename} | {item['size'] / 1_000_000_000:.4f} GB |"
+                f"| {_short_id(item['id'], width)} | {display_name} | "
+                f"{item['size'] / 1_000_000_000:.4f} GB | {created:%Y-%m-%d %H:%M:%S} |"
             )
         if not rows:
             return "暂无可用备份"
-        return "\n".join(["| id | filename | size |", "| --- | --- | ---: |", *rows])
+        return "\n".join(
+            [
+                "| ID | 名称 | 文件大小 | 创建时间 |",
+                "| --- | --- | ---: | --- |",
+                *rows,
+            ]
+        )
     if "operations" in data:
         width = _display_width(data["operations"], "operation_id")
         return (

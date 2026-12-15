@@ -114,8 +114,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs backup delete BACKUP_ID
 ```
 
-`TARGET` 可填备份 ID、任务 ID、完整文件名或 `latest`。
-备份列表仅展示 `ready` 记录，以 Markdown 表格列出 id、filename 和 size（1 GB = 10 亿字节）。
+备份列表仅展示 `ready` 记录，以 Markdown 表格列出 ID、名称、文件大小（1 GB = 10 亿字节）和创建时间（ZIP 修改时间，北京时间）。显示名称由后端提供，默认与文件名相同。
 列表和历史默认显示 UUID 前 8 位，前缀重复时自动延长。可输入至少 4 位十六进制前缀或完整 UUID，
 不区分大小写，可省略连字符。匹配多条记录时不会执行操作。
 
