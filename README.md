@@ -63,33 +63,50 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 指令
 
-只读指令：
+以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。所有 `rs` 均可写作
+`redstinger`。输入 `/rs help` 查看完整列表，输入 `/rs backup help`、
+`/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
+帮助由插件本地生成。
+
+### RCON（默认分组）
 
 ```text
-/redstinger status
-/redstinger players
-/redstinger whitelist
-/redstinger backups
-/redstinger backup_status latest
-/redstinger backup_history
+/rs list
+/rs whitelist
+/rs whitelist add Steve
+/rs whitelist remove Steve
 ```
 
-写入指令：
+`/rs list` 等同于 `/rs rcon list`，查询在线玩家。
+`/rs whitelist`、`/rs whitelist list`、`/rs rcon whitelist` 和
+`/redstinger rcon whitelist list` 均查询白名单。
+
+### 服务控制
 
 ```text
-/redstinger start
-/redstinger stop confirm
-/redstinger restart confirm
-/redstinger whitelist_add Steve
-/redstinger whitelist_remove Steve
-/redstinger backup_start
-/redstinger restore <backup_id> confirm
-/redstinger rollback <operation_id> confirm
-/redstinger delete <backup_id> confirm
+/rs control status
+/rs control start
+/rs control stop
+/rs control restart
 ```
 
-停止、重启、恢复、回滚和删除必须显式传入 `confirm`。回滚使用的是 restore
-或 rollback 历史中的 operation UUID，不是 backup UUID。
+### 备份
+
+```text
+/rs backup list
+/rs backup status [latest|操作ID]
+/rs backup history
+/rs backup start
+/rs backup restore <backup_id>
+/rs backup rollback <operation_id>
+/rs backup delete <backup_id>
+```
+
+省略任务 ID 时查询最近一次任务。回滚使用恢复或回滚历史中的操作 UUID。
+停止、重启、恢复、回滚和删除通过权限检查后立即提交，无需二次确认。
+旧版平铺命令已改为分组形式，
+例如 `/redstinger players` 改为 `/rs list`，`/redstinger status` 改为
+`/rs control status`，`/redstinger backup_start` 改为 `/rs backup start`。
 
 ## LLM 工具
 
@@ -107,8 +124,8 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 - 指令和 LLM 工具只输出文字。服务状态直接使用后端消息，名单和备份查询保留必要信息及操作所需的 ID。
 
-- HTTP 202 表示后台任务已提交，不表示完成；使用 `status` 或
-  `backup_status` 查询结果。
+- HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
+  `rs backup status` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，错误回复中也会显示该值，便于对照后端日志。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。
