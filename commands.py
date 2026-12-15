@@ -110,7 +110,7 @@ OVERVIEW = """命令用法：
 - `rs whitelist`：查看白名单
 - `rs control status`：查看服务状态
 - `rs backup list`：列出可用备份
-  `rs help`：查看总帮助
+- `rs help`：查看总帮助
 
 子命令列表：
 
