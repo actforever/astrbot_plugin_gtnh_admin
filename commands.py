@@ -1,5 +1,6 @@
 """解析 rs 指令，只允许固定的后端操作。"""
 
+import re
 from dataclasses import dataclass
 
 
@@ -26,7 +27,7 @@ COMMANDS = {
     "control restart": Command("gtnh.control.restart", "control/restart", "POST"),
     "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
     "snapshot inspect": Command(
-        "gtnh.snapshot.read", "snapshot/inspect", argument="id"
+        "gtnh.snapshot.read", "snapshot/inspect", argument="snapshot_id"
     ),
     "snapshot create": Command("gtnh.snapshot.create", "snapshot/create", "POST"),
     "snapshot restore": Command(
@@ -76,8 +77,7 @@ DESCRIPTIONS = {
 }
 
 ARGUMENTS = {
-    "snapshot inspect": "[latest|SNAPSHOT_ID|FILENAME]",
-    "snapshot restore": "SNAPSHOT_ID|FILENAME",
+    "snapshot inspect": "[latest|SNAPSHOT_ID]",
     "snapshot rename": "SNAPSHOT_ID NAME",
 }
 
@@ -138,7 +138,7 @@ def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     example = {
         "snapshot inspect": "52073e69",
-        "snapshot restore": "2026-12-08-09-37-20.zip",
+        "snapshot restore": "52073e69",
         "snapshot rename": "52073e69 开荒第一天",
         "snapshot remove": "52073e69",
         "rcon whitelist add": "Steve",
@@ -178,16 +178,14 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):
         return command, None
+    if command.argument == "snapshot_id":
+        ids = words[:1] if name == "snapshot rename" else words
+        if any(not re.fullmatch(r"[0-9A-Fa-f-]+", value) for value in ids):
+            return command_help(name)
     if name == "snapshot rename":
         if len(words) < 2:
             return command_help(name)
         return command, {"snapshot_id": words[0], "display_name": " ".join(words[1:])}
-    if (
-        name in ("snapshot restore", "snapshot inspect")
-        and words
-        and words[-1].lower().endswith(".zip")
-    ):
-        return command, {"filename": message.strip().split(maxsplit=3)[3]}
     if command.argument and len(words) == 1:
         return command, {command.argument: words[0]}
     if command.argument or words:

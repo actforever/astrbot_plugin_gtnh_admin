@@ -74,11 +74,9 @@ class RedstingerPlugin(Star):
         if not params:
             latest = await self._request("/api/v1/gtnh/snapshot/status")
             return inspect_task(latest["data"])
-        key, value = next(iter(params.items()))
-        if key == "id":
-            value = id_prefix(value)
+        prefix = id_prefix(params["snapshot_id"])
         listing = await self._request("/api/v1/gtnh/snapshot/list")
-        record = resolve_record(listing, key, value)
+        record = resolve_record(listing, prefix)
         return inspect_snapshot(record)
 
     async def _invoke(
@@ -96,11 +94,10 @@ class RedstingerPlugin(Star):
         try:
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
-            if params and ("snapshot_id" in params or "filename" in params):
-                key = "filename" if "filename" in params else "snapshot_id"
-                value = params[key] if key == "filename" else id_prefix(params[key])
+            if params and "snapshot_id" in params:
+                prefix = id_prefix(params["snapshot_id"])
                 listing = await self._request("/api/v1/gtnh/snapshot/list")
-                item = resolve_record(listing, key, value)
+                item = resolve_record(listing, prefix)
                 if item.get("status") != "ready":
                     raise RedstingerError("该快照暂不可用")
                 if "display_name" in params:

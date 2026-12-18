@@ -69,7 +69,7 @@ def id_prefix(value: str) -> str:
     return compact
 
 
-def resolve_record(payload, key, value):
+def resolve_record(payload, prefix):
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("snapshots"), list):
         raise RedstingerError("列表格式异常")
@@ -79,14 +79,10 @@ def resolve_record(payload, key, value):
             uid = UUID(str(item["id"]))
         except (KeyError, TypeError, ValueError) as exc:
             raise RedstingerError("列表中的 ID 无效") from exc
-        if key == "filename":
-            matched = item.get("filename") == value
-        else:
-            matched = uid.hex.startswith(value)
-        if matched:
+        if uid.hex.startswith(prefix):
             matches.append(item)
     if not matches:
-        raise RedstingerError("未找到匹配记录，请核对 ID 或文件名")
+        raise RedstingerError("未找到匹配的快照，请核对快照 ID")
     if len(matches) != 1:
         raise RedstingerError("匹配到多条记录，请使用更长的 ID 或完整 UUID")
     return matches[0]

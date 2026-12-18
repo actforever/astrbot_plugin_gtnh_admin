@@ -47,8 +47,8 @@ class CommandTests(unittest.TestCase):
     def test_only_command_tokens_are_expanded(self):
         for name, arg in (
             ("whitelist_add", "Steve_01"),
-            ("snapshot_restore", "World_1  old.zip"),
-            ("snapshot_inspect", "a_b.zip"),
+            ("snapshot_rename", "abcd World_1"),
+            ("snapshot_inspect", "52073e69"),
             ("snapshot_remove", "abcd"),
         ):
             self.assertEqual(
@@ -92,8 +92,8 @@ class CommandTests(unittest.TestCase):
 
     def test_command_usage(self):
         for name, argument in (
-            ("snapshot restore", "SNAPSHOT_ID|FILENAME"),
-            ("snapshot inspect", "[latest|SNAPSHOT_ID|FILENAME]"),
+            ("snapshot restore", "SNAPSHOT_ID"),
+            ("snapshot inspect", "[latest|SNAPSHOT_ID]"),
             ("snapshot remove", "SNAPSHOT_ID"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
@@ -145,14 +145,17 @@ class CommandTests(unittest.TestCase):
                 )
                 self.assertIsInstance(parse_command("rs " + text + " confirm"), str)
 
-    def test_restore_filename(self):
-        for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
-            self.assertEqual(
-                parse_command("rs snapshot restore " + filename),
-                (COMMANDS["snapshot restore"], {"filename": filename}),
-            )
+    def test_snapshot_filename_rejected(self):
+        for name in ("restore", "inspect", "remove", "rename"):
+            for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
+                self.assertIsInstance(
+                    parse_command(f"/rs_snapshot_{name} {filename}"), str
+                )
+            self.assertNotIn("FILENAME", parse_command(f"rs snapshot {name} help"))
 
     def test_snapshot_rename(self):
+        _, params = parse_command("rs snapshot rename abcd World 1.zip")
+        self.assertEqual(params["display_name"], "World 1.zip")
         self.assertIsInstance(parse_command("rs backup list"), str)
         self.assertNotIn("rs_backup_list", ALIASES)
         self.assertEqual(
@@ -166,8 +169,7 @@ class CommandTests(unittest.TestCase):
 
     def test_snapshot_identifiers(self):
         for text, key, value in (
-            ("inspect", "filename", "World  1.zip"),
-            ("inspect", "id", "52073e69"),
+            ("inspect", "snapshot_id", "52073e69"),
             ("remove", "snapshot_id", "abcd"),
             ("restore", "snapshot_id", "abcd"),
         ):

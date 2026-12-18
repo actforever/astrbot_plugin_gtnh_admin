@@ -64,7 +64,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ## 指令
 
 命令统一使用 `rs`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
-命令各级可用下划线连接，参数仍用空格分隔。玩家名和文件名中的下划线保持原样。
+命令各级可用下划线连接，参数仍用空格分隔。玩家名和快照显示名称中的下划线保持原样。
 
 | 空格写法 | 下划线写法 |
 | --- | --- |
@@ -72,7 +72,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | `/rs snapshot help` | `/rs_snapshot_help` |
 | `/rs control status` | `/rs_control_status` |
 | `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
-| `/rs snapshot inspect World_1.zip` | `/rs_snapshot_inspect World_1.zip` |
+| `/rs snapshot inspect 52073e69` | `/rs_snapshot_inspect 52073e69` |
 
 输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs snapshot help`、
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
@@ -109,13 +109,13 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ```text
 /rs snapshot create
 /rs snapshot list
-/rs snapshot inspect [latest|SNAPSHOT_ID|FILENAME]
+/rs snapshot inspect [latest|SNAPSHOT_ID]
 /rs snapshot rename SNAPSHOT_ID NAME
-/rs snapshot restore SNAPSHOT_ID|FILENAME
+/rs snapshot restore SNAPSHOT_ID
 /rs snapshot remove SNAPSHOT_ID
 ```
 
-列表按北京时间显示 ready 快照，文件大小以 GB 计。ID 可用唯一前缀或完整 UUID。inspect 与 restore 也可精确匹配 ZIP 文件名。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
+列表按北京时间显示 ready 快照，文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 
 恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
 

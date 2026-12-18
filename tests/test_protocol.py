@@ -79,7 +79,7 @@ class ProtocolTests(unittest.TestCase):
             "Steve 已在白名单中",
         )
 
-    def test_inspect_by_id_or_filename(self):
+    def test_inspect_by_id_displays_filename(self):
         uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
         item = {
             "id": uid,
@@ -90,24 +90,22 @@ class ProtocolTests(unittest.TestCase):
         }
         data = {"data": {"snapshots": [item]}}
         for value in ("5207", "52073E69", "52073e69-65", uid, uid.replace("-", "")):
-            self.assertEqual(
-                resolve_record(data, "snapshot_id", id_prefix(value)), item
-            )
-        details = inspect_snapshot(resolve_record(data, "filename", "a.zip"))
+            self.assertEqual(resolve_record(data, id_prefix(value)), item)
+        details = inspect_snapshot(resolve_record(data, "5207"))
         for field in (uid, "a.zip", item["created_at"], "0.0078 GB"):
             self.assertIn(field, details)
-        for value in ("", "abc", "5207-", "52-07", "xyz1", uid + "0"):
+        for value in ("", "a.zip", "abc", "5207-", "52-07", "xyz1", uid + "0"):
             with self.assertRaises(RedstingerError):
                 id_prefix(value)
         for rows in (
             [],
             [item, item],
-            [dict(item, filename="A.zip")],
+            [dict(item, id="62073e69-6597-44e7-9c4c-19a3d3953262")],
             [dict(item, id=None)],
             None,
         ):
             with self.assertRaises(RedstingerError):
-                resolve_record({"data": {"snapshots": rows}}, "filename", "a.zip")
+                resolve_record({"data": {"snapshots": rows}}, "5207")
 
     def test_directory_snapshot_has_no_zip_filename(self):
         details = inspect_snapshot(
@@ -162,8 +160,8 @@ class ProtocolTests(unittest.TestCase):
         ]
         data = {"data": {"snapshots": rows}}
         with self.assertRaises(RedstingerError):
-            resolve_record(data, "snapshot_id", "52073e69")
-        self.assertEqual(resolve_record(data, "snapshot_id", "52073e696597"), rows[0])
+            resolve_record(data, "52073e69")
+        self.assertEqual(resolve_record(data, "52073e696597"), rows[0])
         output = format_reply(data)
         self.assertIn("52073e696597", output)
         self.assertNotIn(uid, output)
