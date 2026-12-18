@@ -112,8 +112,11 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs snapshot inspect [latest|SNAPSHOT_ID]
 /rs snapshot rename SNAPSHOT_ID NAME
 /rs snapshot restore SNAPSHOT_ID
-/rs snapshot remove SNAPSHOT_ID
+/rs snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
+/rs snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
 ```
+
+例如 `/rs_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
 
 列表按北京时间显示 ready 快照，文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 

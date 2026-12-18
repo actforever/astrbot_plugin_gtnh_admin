@@ -49,7 +49,7 @@ GROUPS = {
 }
 
 # AstrBot 按首个单词匹配命令，只有命令部分使用下划线别名。
-_COMMAND_NAMES = {*GROUPS, *COMMANDS, "rcon whitelist", "whitelist"}
+_COMMAND_NAMES = {*GROUPS, *COMMANDS, "snapshot rm", "rcon whitelist", "whitelist"}
 _COMMAND_NAMES.update(
     name.removeprefix("rcon ") for name in COMMANDS if name.startswith("rcon ")
 )
@@ -73,12 +73,13 @@ DESCRIPTIONS = {
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
     "snapshot rename": "修改快照显示名称",
-    "snapshot remove": "永久删除指定快照",
+    "snapshot remove": "永久删除一个或多个快照，别名 rs snapshot rm",
 }
 
 ARGUMENTS = {
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
     "snapshot rename": "SNAPSHOT_ID NAME",
+    "snapshot remove": "SNAPSHOT_ID [SNAPSHOT_ID ...]",
 }
 
 
@@ -140,7 +141,7 @@ def command_help(name: str) -> str:
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
         "snapshot rename": "52073e69 开荒第一天",
-        "snapshot remove": "52073e69",
+        "snapshot remove": "52073e69 a6cc7c8c",
         "rcon whitelist add": "Steve",
         "rcon whitelist remove": "Steve",
     }.get(name)
@@ -149,7 +150,9 @@ def command_help(name: str) -> str:
     return text
 
 
-def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
+def parse_command(
+    message: str,
+) -> str | tuple[Command, dict[str, str | list[str]] | None]:
     parts = message.strip().removeprefix("/").split(maxsplit=1)
     if not parts or (parts[0] != "rs" and parts[0] not in ALIASES):
         return "未知命令，请输入 rs help。"
@@ -169,6 +172,8 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
     if not words or words == ["help"]:
         return help_text(group)
     name = f"{group} {words.pop(0)}"
+    if name == "snapshot rm":
+        name = "snapshot remove"
     command = COMMANDS.get(name)
     if not command:
         return "未知命令。\n" + help_text(group)
@@ -182,6 +187,8 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
         ids = words[:1] if name == "snapshot rename" else words
         if any(not re.fullmatch(r"[0-9A-Fa-f-]+", value) for value in ids):
             return command_help(name)
+    if name == "snapshot remove" and len(words) > 1:
+        return command, {"snapshot_id": words}
     if name == "snapshot rename":
         if len(words) < 2:
             return command_help(name)

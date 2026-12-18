@@ -88,6 +88,18 @@ def resolve_record(payload, prefix):
     return matches[0]
 
 
+def resolve_delete_ids(listing, prefixes):
+    ids = []
+    for prefix in prefixes:
+        item = resolve_record(listing, prefix)
+        if item.get("status") != "ready":
+            raise RedstingerError("该快照暂不可用")
+        if item["id"] in ids:
+            raise RedstingerError("快照 ID 重复")
+        ids.append(item["id"])
+    return ids
+
+
 def inspect_task(task):
     if task["state"] == "idle":
         return _task_reply(task)

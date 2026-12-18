@@ -18,6 +18,7 @@ from .protocol import (
     inspect_snapshot,
     inspect_task,
     parse_response,
+    resolve_delete_ids,
     resolve_record,
 )
 
@@ -44,7 +45,7 @@ class RedstingerPlugin(Star):
         path: str,
         *,
         method: str = "GET",
-        params: dict[str, str] | None = None,
+        params: dict[str, str | list[str]] | None = None,
         body: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         base_url = str(self.config.get("base_url", "")).rstrip("/")
@@ -86,7 +87,7 @@ class RedstingerPlugin(Star):
         path: str,
         *,
         method: str = "GET",
-        params: dict[str, str] | None = None,
+        params: dict[str, str | list[str]] | None = None,
         body: dict[str, Any] | None = None,
     ) -> str:
         if not self._can_use(event, capability):
@@ -94,7 +95,15 @@ class RedstingerPlugin(Star):
         try:
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
-            if params and "snapshot_id" in params:
+            if path == "/api/v1/gtnh/snapshot/delete" and params:
+                ids = params["snapshot_id"]
+                prefixes = [
+                    id_prefix(value)
+                    for value in ([ids] if isinstance(ids, str) else ids)
+                ]
+                listing = await self._request("/api/v1/gtnh/snapshot/list")
+                params = {"snapshot_id": resolve_delete_ids(listing, prefixes)}
+            elif params and "snapshot_id" in params:
                 prefix = id_prefix(params["snapshot_id"])
                 listing = await self._request("/api/v1/gtnh/snapshot/list")
                 item = resolve_record(listing, prefix)

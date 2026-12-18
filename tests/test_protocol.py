@@ -7,11 +7,27 @@ from protocol import (
     inspect_snapshot,
     inspect_task,
     parse_response,
+    resolve_delete_ids,
     resolve_record,
 )
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_batch_delete_targets(self):
+        ids = [
+            prefix + "-6597-44e7-9c4c-19a3d3953262"
+            for prefix in ("52073e69", "52073e70", "a6cc7c8c")
+        ]
+        rows = [{"id": uid, "status": "ready"} for uid in ids]
+        listing = {"data": {"snapshots": rows}}
+        self.assertEqual(
+            resolve_delete_ids(listing, ["52073e69", "52073e70", "a6cc"]), ids
+        )
+        rows[1]["status"] = "missing"
+        for other in ("a6cc7c8c", "5207", "ffff", "52073e70"):
+            with self.assertRaises(RedstingerError):
+                resolve_delete_ids(listing, ["a6cc", other])
+
     def test_202_is_a_successful_submission(self):
         payload = {"code": 0, "message": "已提交", "data": {"accepted": True}}
 

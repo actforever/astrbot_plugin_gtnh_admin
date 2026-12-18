@@ -29,6 +29,7 @@ class CommandTests(unittest.TestCase):
             "rcon",
             "control",
             "snapshot",
+            "snapshot rm",
             "rcon whitelist",
             "whitelist",
             "list",
@@ -94,7 +95,6 @@ class CommandTests(unittest.TestCase):
         for name, argument in (
             ("snapshot restore", "SNAPSHOT_ID"),
             ("snapshot inspect", "[latest|SNAPSHOT_ID]"),
-            ("snapshot remove", "SNAPSHOT_ID"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
             text = parse_command(f"rs {name} help")
@@ -105,6 +105,27 @@ class CommandTests(unittest.TestCase):
             parse_command("rs control stop help"),
             "命令用法：\n\n- `rs control stop`\n\n> 停止服务",
         )
+
+    def test_batch_remove(self):
+        help_text = parse_command("rs snapshot remove help")
+        self.assertIn("SNAPSHOT_ID [SNAPSHOT_ID ...]", help_text)
+        for cmd in (
+            "rs snapshot rm",
+            "rs snapshot remove",
+            "/rs_snapshot_rm",
+            "/rs_snapshot_remove",
+        ):
+            self.assertEqual(parse_command(cmd), help_text)
+            self.assertEqual(
+                parse_command(cmd + " abcd"), parse_command("rs snapshot remove abcd")
+            )
+            self.assertEqual(
+                parse_command(cmd + " abcd 1234 5678"),
+                (
+                    COMMANDS["snapshot remove"],
+                    {"snapshot_id": ["abcd", "1234", "5678"]},
+                ),
+            )
 
     def test_write_routes(self):
         for text, path, capability, params in [
@@ -146,12 +167,14 @@ class CommandTests(unittest.TestCase):
                 self.assertIsInstance(parse_command("rs " + text + " confirm"), str)
 
     def test_snapshot_filename_rejected(self):
-        for name in ("restore", "inspect", "remove", "rename"):
+        for name in ("restore", "inspect", "rm", "remove", "rename"):
             for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
                 self.assertIsInstance(
                     parse_command(f"/rs_snapshot_{name} {filename}"), str
                 )
             self.assertNotIn("FILENAME", parse_command(f"rs snapshot {name} help"))
+
+        self.assertIsInstance(parse_command("/rs_snapshot_rm abcd a.zip"), str)
 
     def test_snapshot_rename(self):
         _, params = parse_command("rs snapshot rename abcd World 1.zip")
