@@ -66,19 +66,21 @@ class CommandTests(unittest.TestCase):
             self.assertIsInstance(parse_command(f"/{head} control stop"), str)
         self.assertIsInstance(parse_command("/rs_control_stop now"), str)
 
-    def test_unknown_commands_return_overview(self):
-        overview = parse_command("/rs help")
-        for message in (
-            "/rs status",
-            "/rs unknown help",
-            "/rs control bogus",
-            "/rs snapshot status",
-            "/rs rcon status",
-            "/rs whitelist bogus",
-            "/rs_snapshot bogus",
-            "/rs_status",
+    def test_unknown_commands_use_deepest_matched_help(self):
+        for message, expected in (
+            ("/rs status", "/rs help"),
+            ("/rs unknown help", "/rs help"),
+            ("/rs_status", "/rs help"),
+            ("/rs control bogus", "/rs control help"),
+            ("/rs snapshot status", "/rs snapshot help"),
+            ("/rs_snapshot bogus", "/rs snapshot help"),
+            ("/rs rcon status", "/rs rcon help"),
+            ("/rs whitelist bogus", "/rs whitelist help"),
+            ("/rs rcon whitelist bogus", "/rs rcon whitelist help"),
+            ("/rs_rcon_whitelist bogus", "/rs rcon whitelist help"),
         ):
-            self.assertEqual(parse_command(message), overview)
+            with self.subTest(message=message):
+                self.assertEqual(parse_command(message), parse_command(expected))
         self.assertEqual(parse_command("/rs rcon"), parse_command("/rs rcon help"))
         self.assertEqual(
             parse_command("/rs snapshot list -n"),

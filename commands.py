@@ -180,7 +180,9 @@ def parse_command(
         words[:1] = ["snapshot", "list"]
     elif words[:2] == ["snapshot", "ls"]:
         words[1] = "list"
-    if words[0] not in ("snapshot", "control", "rcon"):
+    if words[0] not in GROUPS:
+        if words[0] != "whitelist" and f"rcon {words[0]}" not in COMMANDS:
+            return help_text()
         words.insert(0, "rcon")
     group = words.pop(0)
     if group == "rcon" and words[:1] == ["whitelist"]:
@@ -195,7 +197,7 @@ def parse_command(
         name = "snapshot remove"
     command = COMMANDS.get(name)
     if not command:
-        return help_text()
+        return help_text(group)
     if words == ["help"]:
         return command_help(name)
     if name == "snapshot list":

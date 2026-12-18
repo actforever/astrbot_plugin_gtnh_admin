@@ -78,7 +78,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
 帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
 `/rs snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-直接输入 `/rs rcon`、`/rs control` 或 `/rs snapshot` 等同于查看相应分组帮助。未识别的命令返回 `/rs help` 总帮助，已知命令参数错误时显示该命令的用法。
+直接输入 `/rs rcon`、`/rs control` 或 `/rs snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/rs status` 返回总帮助，`/rs snapshot status` 返回 `/rs snapshot help`。已知命令参数错误时显示该命令的用法。
 
 ### RCON（默认分组）
 
