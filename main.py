@@ -93,6 +93,12 @@ class RedstingerPlugin(Star):
         if not self._can_use(event, capability):
             return f"无权使用能力：{capability}"
         try:
+            if path == "/api/v1/gtnh/snapshot/list" and params:
+                try:
+                    limit = int(params["lines"])
+                except ValueError:
+                    return "快照查询数量过大"
+                return format_reply(await self._request(path), snapshot_limit=limit)
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
             if path == "/api/v1/gtnh/snapshot/delete" and params:

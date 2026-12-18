@@ -187,6 +187,25 @@ class ProtocolTests(unittest.TestCase):
             "已提交，任务 ID 为 52073e69",
         )
 
+    def test_list_limits_only_ready_rows_and_keeps_global_id_width(self):
+        items = [
+            {
+                "id": f"12345678{i:024x}",
+                "status": "ready",
+                "display_name": f"row-{i}",
+                "size": 1,
+                "created_at": "2026-12-08T19:37:20Z",
+            }
+            for i in range(12)
+        ]
+        data = {"data": {"snapshots": [{"status": "pending"}, *items]}}
+        output = format_reply(data, snapshot_limit=10)
+        self.assertEqual(len(output.splitlines()), 12)
+        self.assertIn("row-9", output)
+        self.assertNotIn("row-10", output)
+        self.assertIn("row-11", format_reply(data))
+        self.assertIn(items[0]["id"], format_reply(data, snapshot_limit=1))
+
     def test_snapshot_replies_keep_action_ids(self):
         item = {
             "filename": "hidden.zip",
@@ -200,8 +219,8 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(format_reply({"data": {"snapshots": hidden}}), "暂无可用快照")
         self.assertEqual(
             format_reply({"data": {"snapshots": [item, *hidden]}}),
-            "| ID | 名称 | 文件大小 | 创建时间 |\n| --- | --- | ---: | --- |\n"
-            "| abc | a\\|b 存档 | 0.0078 GB | 2026-12-09 03:37:20 |",
+            "| ID | 名称 | 创建时间 | 文件大小 |\n| --- | --- | --- | ---: |\n"
+            "| abc | a\\|b 存档 | 2026-12-09 03:37:20 | 0.0078 GB |",
         )
         task = {"operation_id": "xyz", "state": "succeeded"}
         self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功")

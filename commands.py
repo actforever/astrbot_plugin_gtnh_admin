@@ -76,7 +76,7 @@ DESCRIPTIONS = {
     "control start": "启动服务",
     "control stop": "停止服务",
     "control restart": "重启服务",
-    "snapshot list": "列出可用快照，别名 `rs snapshots`、`rs snapshot ls`",
+    "snapshot list": "默认列出最近 10 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
@@ -85,6 +85,7 @@ DESCRIPTIONS = {
 }
 
 ARGUMENTS = {
+    "snapshot list": "[-n N | -a]",
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
     "snapshot rename": "SNAPSHOT_ID NAME",
     "snapshot remove": "SNAPSHOT_ID [SNAPSHOT_ID ...]",
@@ -145,7 +146,13 @@ def help_text(group: str = "") -> str:
 
 def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
+    if name == "snapshot list":
+        text += (
+            "\n\n选项：\n\n- `-n N`、`--lines N`：列出最近 N 个可用快照，N 为正整数"
+            "\n- `-a`、`--all`：列出全部可用快照"
+        )
     example = {
+        "snapshot list": "-n 5",
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
         "snapshot rename": "52073e69 开荒第一天",
@@ -190,6 +197,18 @@ def parse_command(
     if not command:
         return "未知命令。\n" + help_text(group)
     if words == ["help"]:
+        return command_help(name)
+    if name == "snapshot list":
+        if not words:
+            return command, {"lines": "10"}
+        if words in (["-a"], ["--all"]):
+            return command, None
+        if (
+            len(words) == 2
+            and words[0] in ("-n", "--lines")
+            and re.fullmatch(r"[1-9][0-9]*", words[1])
+        ):
+            return command, {"lines": words[1]}
         return command_help(name)
     if name == "snapshot inspect" and (
         not words or (len(words) == 1 and words[0].lower() == "latest")

@@ -132,7 +132,7 @@ def inspect_snapshot(item):
     )
 
 
-def format_reply(payload: dict[str, Any]) -> str:
+def format_reply(payload: dict[str, Any], *, snapshot_limit: int | None = None) -> str:
     """指令和 LLM 工具共用文字回复，只展示查询和后续操作需要的信息。"""
     message = str(payload.get("message") or "操作成功")
     data = payload.get("data")
@@ -163,14 +163,16 @@ def format_reply(payload: dict[str, Any]) -> str:
             )
             rows.append(
                 f"| {_short_id(item['id'], width)} | {display_name} | "
-                f"{item['size'] / 1_000_000_000:.4f} GB | {created:%Y-%m-%d %H:%M:%S} |"
+                f"{created:%Y-%m-%d %H:%M:%S} | {item['size'] / 1_000_000_000:.4f} GB |"
             )
+            if len(rows) == snapshot_limit:
+                break
         if not rows:
             return "暂无可用快照"
         return "\n".join(
             [
-                "| ID | 名称 | 文件大小 | 创建时间 |",
-                "| --- | --- | ---: | --- |",
+                "| ID | 名称 | 创建时间 | 文件大小 |",
+                "| --- | --- | --- | ---: |",
                 *rows,
             ]
         )

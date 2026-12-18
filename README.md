@@ -108,7 +108,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ```text
 /rs snapshot create
-/rs snapshot list
+/rs snapshot list [-n N | -a]
 /rs snapshot inspect [latest|SNAPSHOT_ID]
 /rs snapshot rename SNAPSHOT_ID NAME
 /rs snapshot restore SNAPSHOT_ID
@@ -120,7 +120,9 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 例如 `/rs_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
 
-列表按北京时间显示 ready 快照，文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
+列表按创建时间从新到旧展示最近 10 个可用快照，时间为北京时间。所有列表别名都支持 `-n N` 或 `--lines N` 指定正整数条数，例如 `/rs snapshots -n 5`。使用 `-a` 或 `--all` 查看全部，例如 `/rs_snapshot_ls --all`。
+
+文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 
 恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
 

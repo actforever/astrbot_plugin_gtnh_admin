@@ -215,8 +215,37 @@ class CommandTests(unittest.TestCase):
                 parse_command("rs snapshot list help"),
             )
 
+    def test_list_options_and_help(self):
+        cmd = COMMANDS["snapshot list"]
+        usage = parse_command("rs snapshot list help")
+        for alias in ("rs snapshots", "rs snapshot ls", "rs snapshot rm"):
+            self.assertIn(f"`{alias}`", parse_command("rs snapshot help"))
+        for name in (
+            "rs snapshot list",
+            "rs snapshots",
+            "/rs_snapshot_ls",
+            "/rs_snapshots",
+        ):
+            self.assertEqual(parse_command(name), (cmd, {"lines": "10"}))
+            for flag in ("-n", "--lines"):
+                self.assertEqual(
+                    parse_command(f"{name} {flag} 3"), (cmd, {"lines": "3"})
+                )
+            for flag in ("-a", "--all"):
+                self.assertEqual(parse_command(f"{name} {flag}"), (cmd, None))
+            for invalid in (
+                "-n",
+                "-n 0",
+                "--lines -1",
+                "-n a",
+                "-a -n 5",
+                "--all 3",
+                "-x",
+            ):
+                self.assertEqual(parse_command(f"{name} {invalid}"), usage)
+
     def test_queries(self):
-        for text in ("snapshot list", "control status", "rcon list"):
+        for text in ("control status", "rcon list"):
             cmd, params = parse_command("rs " + text)
             self.assertEqual(
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
