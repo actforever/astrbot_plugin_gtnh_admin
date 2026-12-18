@@ -2,7 +2,7 @@
 
 import json
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import aiohttp
 from astrbot.api import AstrBotConfig
@@ -79,13 +79,8 @@ class RedstingerPlugin(Star):
         key, value = next(iter(params.items()))
         if key == "id":
             value = id_prefix(value)
-        listing = await self._request("/api/v1/gtnh/backup/list")
-        history = (
-            await self._request("/api/v1/gtnh/backup/history") if key == "id" else None
-        )
-        record = resolve_record(listing, key, value, history=history)
-        if "operation_id" in record:
-            return inspect_task(record)
+        listing = await self._request("/api/v1/gtnh/snapshot/list")
+        record = resolve_record(listing, key, value)
         return inspect_backup(record)
 
     async def _invoke(
@@ -101,27 +96,29 @@ class RedstingerPlugin(Star):
         if not self._can_use(event, capability):
             return f"无权使用能力：{capability}"
         try:
-            if path == "/api/v1/gtnh/backup/inspect":
+            if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
-            if params and path.startswith("/api/v1/gtnh/backup/"):
-                key, value = next(iter(params.items()))
-                action = path.rsplit("/", 1)[1]
-                if key != "filename":
-                    value = id_prefix(value)
-                if key != "filename" and len(value) == 32 and action != "history":
-                    params = {key: str(UUID(value))}
-                elif key == "operation_id":
-                    history = await self._request("/api/v1/gtnh/backup/history")
-                    task = resolve_record(history, key, value)
-                    if action == "history":
-                        return format_reply({"data": task})
-                    params = {"operation_id": task["operation_id"]}
-                else:
-                    listing = await self._request("/api/v1/gtnh/backup/list")
-                    item = resolve_record(listing, key, value)
-                    if item.get("status") != "ready":
-                        raise RedstingerError("该备份暂不可用")
-                    params = {"backup_id": item["id"]}
+            if params and "operation_id" in params:
+                value = id_prefix(params["operation_id"])
+                history = await self._request("/api/v1/gtnh/backup/history")
+                task = resolve_record(history, "operation_id", value)
+                params = {"operation_id": task["operation_id"]}
+            elif params and ("snapshot_id" in params or "filename" in params):
+                key = "filename" if "filename" in params else "snapshot_id"
+                value = params[key] if key == "filename" else id_prefix(params[key])
+                listing = await self._request("/api/v1/gtnh/snapshot/list")
+                item = resolve_record(listing, key, value)
+                if item.get("status") != "ready":
+                    raise RedstingerError("该快照暂不可用")
+                if "display_name" in params:
+                    body = {
+                        "backup_id": item["id"],
+                        "display_name": params["display_name"],
+                    }
+                    await self._request(path, method=method, body=body)
+                    return "已重命名快照"
+                key = "snapshot_id" if path.endswith("/restore") else "backup_id"
+                params = {key: item["id"]}
             return format_reply(
                 await self._request(path, method=method, params=params, body=body)
             )
@@ -171,16 +168,16 @@ class RedstingerPlugin(Star):
 
     @filter.llm_tool(name="redstinger_backups")
     async def backups_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 可用备份及其短 ID、显示名称、大小（GB）和创建时间。"""
+        """查询 GTNH 可用快照及其短 ID、显示名称、大小（GB）和创建时间。"""
         yield event.plain_result(
-            await self._invoke(event, "gtnh.backup.read", "/api/v1/gtnh/backup/list")
+            await self._invoke(event, "gtnh.backup.read", "/api/v1/gtnh/snapshot/list")
         )
 
     @filter.llm_tool(name="redstinger_backup_status")
     async def backup_status_tool(
         self, event: AstrMessageEvent, operation_id: str = "latest"
     ):
-        """查询 GTNH 备份任务状态。
+        """查询 GTNH 快照任务状态。
 
         Args:
             operation_id(string): 恢复或回滚任务短 ID 或 UUID，省略时可传 latest

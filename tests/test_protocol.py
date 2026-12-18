@@ -88,7 +88,7 @@ class ProtocolTests(unittest.TestCase):
             "created_at": "2026-12-08T09:37:20Z",
             "status": "ready",
         }
-        data = {"data": {"backups": [item]}}
+        data = {"data": {"snapshots": [item]}}
         for value in ("5207", "52073E69", "52073e69-65", uid, uid.replace("-", "")):
             self.assertEqual(resolve_record(data, "backup_id", id_prefix(value)), item)
         details = inspect_backup(resolve_record(data, "filename", "a.zip"))
@@ -105,7 +105,7 @@ class ProtocolTests(unittest.TestCase):
             None,
         ):
             with self.assertRaises(RedstingerError):
-                resolve_record({"data": {"backups": rows}}, "filename", "a.zip")
+                resolve_record({"data": {"snapshots": rows}}, "filename", "a.zip")
 
     def test_inspect_matches_across_backups_and_tasks(self):
         backup = {"id": "52073e69-6597-44e7-9c4c-19a3d3953262"}
@@ -118,7 +118,7 @@ class ProtocolTests(unittest.TestCase):
             "error": "恢复失败",
             "can_rollback": False,
         }
-        listing = {"data": {"backups": [backup]}}
+        listing = {"data": {"snapshots": [backup]}}
         history = {"data": {"operations": [task]}}
         with self.assertRaisesRegex(RedstingerError, "多条"):
             resolve_record(listing, "id", "5207", history=history)
@@ -140,7 +140,7 @@ class ProtocolTests(unittest.TestCase):
         uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
         other = uid.replace("6597", "1234")
         for key, collection, field in (
-            ("backup_id", "backups", "id"),
+            ("backup_id", "snapshots", "id"),
             ("operation_id", "operations", "operation_id"),
         ):
             rows = [
@@ -148,7 +148,7 @@ class ProtocolTests(unittest.TestCase):
                     field: x,
                     "state": "succeeded",
                     "can_rollback": True,
-                    "display_name": "测试备份",
+                    "display_name": "测试快照",
                     "created_at": "2026-12-08T09:37:20Z",
                     "size": 12,
                     "status": "ready",
@@ -178,10 +178,11 @@ class ProtocolTests(unittest.TestCase):
             "id": "abc",
         }
         hidden = [{"status": "pending"}, {"status": "invalid"}]
-        self.assertEqual(format_reply({"data": {"backups": hidden}}), "暂无可用备份")
+        self.assertEqual(format_reply({"data": {"snapshots": hidden}}), "暂无可用快照")
         self.assertEqual(
-            format_reply({"data": {"backups": [item, *hidden]}}),
-            "| ID | 名称 | 文件大小 | 创建时间 |\n| --- | --- | ---: | --- |\n| abc | a\\|b 存档 | 0.0078 GB | 2026-12-09 03:37:20 |",
+            format_reply({"data": {"snapshots": [item, *hidden]}}),
+            "| ID | 名称 | 文件大小 | 创建时间 |\n| --- | --- | ---: | --- |\n"
+            "| abc | a\\|b 存档 | 0.0078 GB | 2026-12-09 03:37:20 |",
         )
         task = {"operation_id": "xyz", "state": "succeeded", "can_rollback": True}
         self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功，可回滚")

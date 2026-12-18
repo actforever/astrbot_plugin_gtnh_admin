@@ -24,20 +24,17 @@ COMMANDS = {
     "control start": Command("gtnh.control.start", "control/start", "POST"),
     "control stop": Command("gtnh.control.stop", "control/stop", "POST"),
     "control restart": Command("gtnh.control.restart", "control/restart", "POST"),
-    "backup list": Command("gtnh.backup.read", "backup/list"),
-    "backup inspect": Command("gtnh.backup.read", "backup/inspect", argument="id"),
-    "backup history": Command(
-        "gtnh.backup.read", "backup/history", argument="operation_id"
+    "snapshot list": Command("gtnh.backup.read", "snapshot/list"),
+    "snapshot inspect": Command("gtnh.backup.read", "snapshot/inspect", argument="id"),
+    "snapshot create": Command("gtnh.backup.start", "rcon/backup/start", "POST"),
+    "snapshot restore": Command(
+        "gtnh.backup.restore", "restore", "POST", "snapshot_id"
     ),
-    "backup start": Command("gtnh.backup.start", "rcon/backup/start", "POST"),
-    "backup restore": Command(
-        "gtnh.backup.restore", "backup/restore", "POST", "backup_id"
+    "snapshot rename": Command(
+        "gtnh.backup.rename", "backup/metadata", "POST", "snapshot_id"
     ),
-    "backup rollback": Command(
-        "gtnh.backup.rollback", "backup/rollback", "POST", "operation_id"
-    ),
-    "backup delete": Command(
-        "gtnh.backup.delete", "backup/delete", "POST", "backup_id"
+    "snapshot remove": Command(
+        "gtnh.backup.delete", "backup/delete", "POST", "snapshot_id"
     ),
 }
 
@@ -45,7 +42,7 @@ COMMANDS = {
 GROUPS = {
     "rcon": "通过RCON连接到服务器并执行指令",
     "control": "查询服务进程状态，启动、停止或重启服务",
-    "backup": "管理备份、恢复存档以及操作回滚",
+    "snapshot": "管理快照和恢复存档",
 }
 
 # AstrBot 按首个单词匹配命令，只有命令部分使用下划线别名。
@@ -68,19 +65,18 @@ DESCRIPTIONS = {
     "control start": "启动服务",
     "control stop": "停止服务",
     "control restart": "重启服务",
-    "backup list": "列出可用备份",
-    "backup inspect": "查看备份或任务详情，默认查看最近任务",
-    "backup history": "列出恢复和回滚历史，可按任务 ID 筛选",
-    "backup start": "创建备份",
-    "backup restore": "从指定备份恢复存档",
-    "backup rollback": "回到指定任务执行前的存档",
-    "backup delete": "永久删除指定备份",
+    "snapshot list": "列出可用快照",
+    "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
+    "snapshot create": "创建快照",
+    "snapshot restore": "恢复指定快照，自动保存当前进度",
+    "snapshot rename": "修改快照显示名称",
+    "snapshot remove": "永久删除指定快照",
 }
 
 ARGUMENTS = {
-    "backup history": "[OPERATION_ID]",
-    "backup inspect": "[latest|BACKUP_ID|OPERATION_ID|FILENAME]",
-    "backup restore": "BACKUP_ID|FILENAME",
+    "snapshot inspect": "[latest|SNAPSHOT_ID|FILENAME]",
+    "snapshot restore": "SNAPSHOT_ID|FILENAME",
+    "snapshot rename": "SNAPSHOT_ID NAME",
 }
 
 
@@ -96,12 +92,12 @@ OVERVIEW = """命令用法：
 - `rs COMMAND [ARGS]`：执行子命令
 
 
-> 控制服务进程、备份以及指令执行
+> 控制服务进程、快照以及指令执行
 >
 > 子命令缺省时默认使用`rcon`子命令
 >
 >
-> 支持下划线命令书写风格，例如`rs_backup_list`
+> 支持下划线命令书写风格，例如`rs_snapshot_list`
 >
 
 命令示例：
@@ -109,7 +105,7 @@ OVERVIEW = """命令用法：
 - `rs list`：列出在线玩家列表
 - `rs whitelist`：列出白名单列表
 - `rs control status`：查看服务状态
-- `rs backup list`：列出可用备份列表
+- `rs snapshot list`：列出可用快照列表
 - `rs help`：打印当前帮助文档
 
 
@@ -117,7 +113,7 @@ OVERVIEW = """命令用法：
 
 - `rs rcon`：通过RCON连接到服务器并执行指令
 - `rs control`：查询服务进程状态，启动、停止或重启服务
-- `rs backup`：管理备份、恢复存档以及操作回滚"""
+- `rs snapshot`：管理快照和恢复存档"""
 
 
 def help_text(group: str = "") -> str:
@@ -130,17 +126,19 @@ def help_text(group: str = "") -> str:
         for name in COMMANDS
         if name.startswith(group + " ")
     )
-    return f"命令用法：\n\n- `rs {group} {command} [ARGS]`\n\n> {title}\n\n命令列表：\n\n{entries}"
+    return (
+        f"命令用法：\n\n- `rs {group} {command} [ARGS]`\n\n"
+        f"> {title}\n\n命令列表：\n\n{entries}"
+    )
 
 
 def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     example = {
-        "backup inspect": "52073e69",
-        "backup history": "a1b2c3d4",
-        "backup restore": "2026-12-08-09-37-20.zip",
-        "backup rollback": "a1b2c3d4",
-        "backup delete": "52073e69",
+        "snapshot inspect": "52073e69",
+        "snapshot restore": "2026-12-08-09-37-20.zip",
+        "snapshot rename": "52073e69 开荒第一天",
+        "snapshot remove": "52073e69",
         "rcon whitelist add": "Steve",
         "rcon whitelist remove": "Steve",
     }.get(name)
@@ -158,7 +156,7 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
     words = message.split()[1:]
     if not words or words == ["help"]:
         return help_text()
-    if words[0] not in ("backup", "control", "rcon"):
+    if words[0] not in ("snapshot", "control", "rcon"):
         words.insert(0, "rcon")
     group = words.pop(0)
     if group == "rcon" and words[:1] == ["whitelist"]:
@@ -174,14 +172,16 @@ def parse_command(message: str) -> str | tuple[Command, dict[str, str] | None]:
         return "未知命令。\n" + help_text(group)
     if words == ["help"]:
         return command_help(name)
-    if name == "backup inspect" and (
+    if name == "snapshot inspect" and (
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):
         return command, None
-    if name == "backup history" and not words:
-        return command, None
+    if name == "snapshot rename":
+        if len(words) < 2:
+            return command_help(name)
+        return command, {"snapshot_id": words[0], "display_name": " ".join(words[1:])}
     if (
-        name in ("backup restore", "backup inspect")
+        name in ("snapshot restore", "snapshot inspect")
         and words
         and words[-1].lower().endswith(".zip")
     ):

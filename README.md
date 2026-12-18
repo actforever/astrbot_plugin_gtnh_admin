@@ -55,11 +55,11 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | `gtnh.control.start` | 启动服务 |
 | `gtnh.control.stop` | 停止服务 |
 | `gtnh.control.restart` | 重启服务 |
-| `gtnh.backup.read` | 查询备份、任务和历史 |
-| `gtnh.backup.start` | 触发备份 |
-| `gtnh.backup.restore` | 恢复备份 |
-| `gtnh.backup.rollback` | 回滚操作 |
-| `gtnh.backup.delete` | 永久删除备份 |
+| `gtnh.backup.read` | 查询快照、任务和历史 |
+| `gtnh.backup.start` | 触发快照 |
+| `gtnh.backup.restore` | 恢复快照 |
+| `gtnh.backup.rename` | 重命名快照 |
+| `gtnh.backup.delete` | 永久删除快照 |
 
 ## 指令
 
@@ -69,16 +69,16 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | 空格写法 | 下划线写法 |
 | --- | --- |
 | `/rs help` | `/rs_help` |
-| `/rs backup help` | `/rs_backup_help` |
+| `/rs snapshot help` | `/rs_snapshot_help` |
 | `/rs control status` | `/rs_control_status` |
 | `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
-| `/rs backup inspect World_1.zip` | `/rs_backup_inspect World_1.zip` |
+| `/rs snapshot inspect World_1.zip` | `/rs_snapshot_inspect World_1.zip` |
 
-输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs backup help`、
+输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs snapshot help`、
 `/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
 帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
-`/rs backup restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-直接输入 /rs rcon、/rs control 或 /rs backup 等同于查看相应分组帮助。总帮助、分组帮助和单条命令帮助均使用 Markdown。
+`/rs snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
+直接输入 /rs rcon、/rs control 或 /rs snapshot 等同于查看相应分组帮助。总帮助、分组帮助和单条命令帮助均使用 Markdown。
 
 ### RCON（默认分组）
 
@@ -104,29 +104,20 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs control restart
 ```
 
-### 备份
+### 快照
 
 ```text
-/rs backup list
-/rs backup inspect [latest|BACKUP_ID|OPERATION_ID|FILENAME]
-/rs backup history [OPERATION_ID]
-/rs backup start
-/rs backup restore BACKUP_ID|FILENAME
-/rs backup rollback OPERATION_ID
-/rs backup delete BACKUP_ID
+/rs snapshot create
+/rs snapshot list
+/rs snapshot inspect [latest|SNAPSHOT_ID|FILENAME]
+/rs snapshot rename SNAPSHOT_ID NAME
+/rs snapshot restore SNAPSHOT_ID|FILENAME
+/rs snapshot remove SNAPSHOT_ID
 ```
 
-备份列表仅展示 `ready` 记录，以 Markdown 表格列出 ID、名称、文件大小（1 GB = 10 亿字节）和创建时间（ZIP 修改时间，北京时间）。显示名称由后端提供，默认与文件名相同。
-列表和历史默认显示 UUID 前 8 位，前缀重复时自动延长。可输入至少 4 位十六进制前缀或完整 UUID，
-不区分大小写，可省略连字符。匹配多条记录时不会执行操作。
+列表按北京时间显示 ready 快照，文件大小以 GB 计。ID 可用唯一前缀或完整 UUID。inspect 与 restore 也可精确匹配 ZIP 文件名。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 
-- restore、delete 使用备份 ID。inspect 和 restore 也支持精确匹配完整文件名（含 .zip）。
-- rs backup inspect 52073e69 展示完整 UUID、文件名、显示名称、创建时间（ZIP 修改时间）、大小、状态和描述。
-- inspect 也接受任务 ID，展示完整任务 ID、创建时间、状态、回滚可用性和关联 ID。省略参数或传 latest 查询最近任务。
-- 插件通过现有的列表、历史和任务状态接口实现 inspect。若 ID 同时匹配备份和任务，请输入更长的前缀。
-- history、rollback 使用任务 ID。history 不带参数列出所有任务，带 ID 时只查看匹配的任务。
-
-停止、重启、恢复、回滚和删除通过权限检查后立即提交，无需二次确认。
+恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。升级需要支持 snapshot/list 与 restore 的后端。原有 backup 权限键继续使用，所有快照的恢复统一检查 gtnh.backup.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
 
 ## LLM 工具
 
@@ -142,10 +133,10 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 行为约定
 
-- 指令和 LLM 工具只输出文字。服务状态直接使用后端消息，名单和备份查询保留必要信息及操作所需的 ID。
+- 指令和 LLM 工具只输出文字。服务状态直接使用后端消息，名单和快照查询保留必要信息及操作所需的 ID。
 
 - HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
-  `rs backup inspect` 查询结果。
+  `rs snapshot inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，错误回复中也会显示该值，便于对照后端日志。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。

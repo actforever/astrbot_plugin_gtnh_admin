@@ -73,7 +73,7 @@ def id_prefix(value: str) -> str:
 
 
 def _matching_records(payload, key, value):
-    collection = "operations" if key == "operation_id" else "backups"
+    collection = "operations" if key == "operation_id" else "snapshots"
     field = "operation_id" if key == "operation_id" else "id"
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get(collection), list):
@@ -115,7 +115,7 @@ def inspect_task(task):
         f"可回滚：{'是' if task['can_rollback'] else '否'}",
     ]
     if task.get("backup_id"):
-        lines.append(f"备份 ID：{task['backup_id']}")
+        lines.append(f"快照 ID：{task['backup_id']}")
     if task.get("source_operation_id"):
         lines.append(f"来源任务 ID：{task['source_operation_id']}")
     if task.get("error"):
@@ -125,7 +125,7 @@ def inspect_task(task):
 
 def inspect_backup(item):
     return (
-        f"备份 ID：{item['id']}\n"
+        f"快照 ID：{item['id']}\n"
         f"文件名：{item['filename']}\n"
         f"显示名称：{item.get('display_name') or item['filename']}\n"
         f"创建时间（文件修改时间）：{item['created_at']}\n"
@@ -151,10 +151,10 @@ def format_reply(payload: dict[str, Any]) -> str:
         if data["whitelisted"]:
             return f"{data['player_name']} 已在白名单中"
         return f"{data['player_name']} 不在白名单中或已被移除"
-    if "backups" in data:
-        width = _display_width(data["backups"], "id")
+    if "snapshots" in data:
+        width = _display_width(data["snapshots"], "id")
         rows = []
-        for item in data["backups"]:
+        for item in data["snapshots"]:
             if item.get("status") != "ready":
                 continue
             display_name = (
@@ -169,7 +169,7 @@ def format_reply(payload: dict[str, Any]) -> str:
                 f"{item['size'] / 1_000_000_000:.4f} GB | {created:%Y-%m-%d %H:%M:%S} |"
             )
         if not rows:
-            return "暂无可用备份"
+            return "暂无可用快照"
         return "\n".join(
             [
                 "| ID | 名称 | 文件大小 | 创建时间 |",

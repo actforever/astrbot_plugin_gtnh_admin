@@ -14,7 +14,7 @@ CAPABILITIES = (
     "gtnh.backup.read",
     "gtnh.backup.start",
     "gtnh.backup.restore",
-    "gtnh.backup.rollback",
+    "gtnh.backup.rename",
     "gtnh.backup.delete",
 )
 
@@ -35,5 +35,7 @@ def allowed(
     if mode == "whitelist":
         return capability in selected
     if mode == "blacklist":
+        if capability == "gtnh.backup.restore" and "gtnh.backup.rollback" in selected:
+            return False
         return capability not in selected
     return False

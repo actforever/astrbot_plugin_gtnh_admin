@@ -28,7 +28,7 @@ class CommandTests(unittest.TestCase):
             *COMMANDS,
             "rcon",
             "control",
-            "backup",
+            "snapshot",
             "rcon whitelist",
             "whitelist",
             "list",
@@ -47,9 +47,9 @@ class CommandTests(unittest.TestCase):
     def test_only_command_tokens_are_expanded(self):
         for name, arg in (
             ("whitelist_add", "Steve_01"),
-            ("backup_restore", "World_1  old.zip"),
-            ("backup_inspect", "a_b.zip"),
-            ("backup_delete", "abcd"),
+            ("snapshot_restore", "World_1  old.zip"),
+            ("snapshot_inspect", "a_b.zip"),
+            ("snapshot_remove", "abcd"),
         ):
             self.assertEqual(
                 parse_command(f"/rs_{name} {arg}"),
@@ -72,13 +72,13 @@ class CommandTests(unittest.TestCase):
             "命令示例：",
             "命令列表：",
             "`rs COMMAND help`",
-            "> 支持下划线命令书写风格，例如`rs_backup_list`",
+            "> 支持下划线命令书写风格，例如`rs_snapshot_list`",
         ):
             self.assertIn(label, overview)
         self.assertEqual(
             {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
         )
-        for group in ("backup", "control", "rcon", "rcon whitelist"):
+        for group in ("snapshot", "control", "rcon", "rcon whitelist"):
             help_text = parse_command(f"rs {group} help")
             self.assertIn("命令列表：", help_text)
             if group != "rcon whitelist":
@@ -88,15 +88,13 @@ class CommandTests(unittest.TestCase):
                 if name.startswith(group + " "):
                     self.assertIn("- `rs " + name, help_text)
         self.assertNotIn("rollback", parse_command("rs control help"))
-        self.assertNotIn("status", parse_command("rs backup help"))
+        self.assertNotIn("status", parse_command("rs snapshot help"))
 
     def test_command_usage(self):
         for name, argument in (
-            ("backup restore", "BACKUP_ID|FILENAME"),
-            ("backup inspect", "[latest|BACKUP_ID|OPERATION_ID|FILENAME]"),
-            ("backup history", "[OPERATION_ID]"),
-            ("backup rollback", "OPERATION_ID"),
-            ("backup delete", "BACKUP_ID"),
+            ("snapshot restore", "SNAPSHOT_ID|FILENAME"),
+            ("snapshot inspect", "[latest|SNAPSHOT_ID|FILENAME]"),
+            ("snapshot remove", "SNAPSHOT_ID"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
             text = parse_command(f"rs {name} help")
@@ -113,24 +111,18 @@ class CommandTests(unittest.TestCase):
             ("control stop", "control/stop", "control.stop", None),
             ("control restart", "control/restart", "control.restart", None),
             ("control start", "control/start", "control.start", None),
-            ("backup start", "rcon/backup/start", "backup.start", None),
+            ("snapshot create", "rcon/backup/start", "backup.start", None),
             (
-                "backup restore abc",
-                "backup/restore",
+                "snapshot restore abc",
+                "restore",
                 "backup.restore",
-                {"backup_id": "abc"},
+                {"snapshot_id": "abc"},
             ),
             (
-                "backup delete abc",
+                "snapshot remove abc",
                 "backup/delete",
                 "backup.delete",
-                {"backup_id": "abc"},
-            ),
-            (
-                "backup rollback xyz",
-                "backup/rollback",
-                "backup.rollback",
-                {"operation_id": "xyz"},
+                {"snapshot_id": "abc"},
             ),
             (
                 "whitelist add Steve",
@@ -156,47 +148,57 @@ class CommandTests(unittest.TestCase):
     def test_restore_filename(self):
         for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
             self.assertEqual(
-                parse_command("rs backup restore " + filename),
-                (COMMANDS["backup restore"], {"filename": filename}),
+                parse_command("rs snapshot restore " + filename),
+                (COMMANDS["snapshot restore"], {"filename": filename}),
             )
 
-    def test_inspect_and_history(self):
+    def test_snapshot_rename(self):
+        self.assertIsInstance(parse_command("rs backup list"), str)
+        self.assertNotIn("rs_backup_list", ALIASES)
+        self.assertEqual(
+            parse_command("/rs_snapshot_rename abcd World 1"),
+            (
+                COMMANDS["snapshot rename"],
+                {"snapshot_id": "abcd", "display_name": "World 1"},
+            ),
+        )
+        self.assertIn("SNAPSHOT_ID NAME", parse_command("rs snapshot rename abc"))
+
+    def test_snapshot_identifiers(self):
         for text, key, value in (
             ("inspect", "filename", "World  1.zip"),
             ("inspect", "id", "52073e69"),
-            ("history", "operation_id", "abcd"),
-            ("rollback", "operation_id", "abcd"),
-            ("delete", "backup_id", "abcd"),
-            ("restore", "backup_id", "abcd"),
+            ("remove", "snapshot_id", "abcd"),
+            ("restore", "snapshot_id", "abcd"),
         ):
-            _cmd, params = parse_command(f"rs backup {text} {value}")
+            _cmd, params = parse_command(f"rs snapshot {text} {value}")
             self.assertEqual(params, {key: value})
-        self.assertNotIn("rs backup status", parse_command("rs help"))
-        self.assertIsInstance(parse_command("rs backup status"), str)
+        self.assertNotIn("rs snapshot status", parse_command("rs help"))
+        self.assertIsInstance(parse_command("rs snapshot status"), str)
 
     def test_queries(self):
-        for text in ("backup list", "backup history", "control status", "rcon list"):
+        for text in ("snapshot list", "control status", "rcon list"):
             cmd, params = parse_command("rs " + text)
             self.assertEqual(
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
             )
         self.assertEqual(
-            parse_command("rs backup inspect"), (COMMANDS["backup inspect"], None)
+            parse_command("rs snapshot inspect"), (COMMANDS["snapshot inspect"], None)
         )
         self.assertEqual(
-            parse_command("rs backup inspect latest"),
-            (COMMANDS["backup inspect"], None),
+            parse_command("rs snapshot inspect latest"),
+            (COMMANDS["snapshot inspect"], None),
         )
 
     def test_invalid_input_never_dispatches(self):
         for text in (
             "stop",
             "rcon stop",
-            "backup delete",
+            "snapshot remove",
             "control stop now",
             "whitelist add",
             "list extra",
-            "backup restore a b",
-            "backup inspect latest extra",
+            "snapshot restore a b",
+            "snapshot inspect latest extra",
         ):
             self.assertIsInstance(parse_command("rs " + text), str)

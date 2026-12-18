@@ -72,7 +72,7 @@
                   "gtnh.backup.read",
                   "gtnh.backup.start",
                   "gtnh.backup.restore",
-                  "gtnh.backup.rollback",
+                  "gtnh.backup.rename",
                   "gtnh.backup.delete"
                 ],
                 "labels": [
@@ -83,11 +83,11 @@
                   "启动服务",
                   "停止服务",
                   "重启服务",
-                  "查询备份与任务",
-                  "触发备份",
-                  "恢复备份",
-                  "撤销恢复/回滚",
-                  "永久删除备份"
+                  "查询快照与任务",
+                  "触发快照",
+                  "恢复快照",
+                  "重命名快照",
+                  "永久删除快照"
                 ]
               }
             }

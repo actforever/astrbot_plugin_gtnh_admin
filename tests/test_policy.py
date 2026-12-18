@@ -30,3 +30,8 @@ class PolicyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_legacy_denial():
+    rules = [{"user_ids": ["1"], "capabilities": ["gtnh.backup.rollback"]}]
+    assert not allowed("blacklist", rules, "1", "gtnh.backup.restore")
