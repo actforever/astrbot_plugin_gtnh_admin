@@ -1,6 +1,8 @@
+import json
 import unittest
+from pathlib import Path
 
-from policy import allowed
+from policy import CAPABILITIES, CAPABILITY_GROUPS, allowed, migrate_access
 
 
 class PolicyTests(unittest.TestCase):
@@ -43,3 +45,58 @@ def test_legacy_snapshot_permissions():
     ]
     assert allowed("whitelist", rules, "1", "gtnh.snapshot.create")
     assert not allowed("blacklist", rules, "1", "gtnh.snapshot.delete")
+
+
+def test_checkbox_groups():
+    schema = json.loads(
+        (Path(__file__).parents[1] / "_conf_schema.json").read_text(encoding="utf-8")
+    )
+    items = schema["access"]["items"]["rules"]["templates"]["user_access"]["items"]
+    assert "capabilities" not in items
+    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 12
+    for key, options in CAPABILITY_GROUPS.items():
+        assert items[key]["render_type"] == "checkbox"
+        assert tuple(items[key]["options"]) == options
+        assert len(items[key]["labels"]) == len(options)
+        assert items[key]["default"] == []
+    assert items["snapshot"]["labels"] == [
+        "查询快照",
+        "创建快照",
+        "恢复快照",
+        "重命名快照",
+        "删除快照",
+    ]
+
+
+def test_migrate_permissions_preserves_each_decision():
+    for mode in ("whitelist", "blacklist"):
+        for old in (
+            *CAPABILITIES,
+            "gtnh.backup.start",
+            "gtnh.backup.rollback",
+            "gtnh.backup.delete",
+        ):
+            rule = {"user_ids": ["1"], "label": "owner", "capabilities": [old]}
+            rules = [rule, {"user_ids": ["1"], "rcon": ["gtnh.players"]}]
+            access = {"rules": rules, "mode": mode}
+            before = [allowed(mode, rules, "1", key) for key in CAPABILITIES]
+            assert migrate_access(access)
+            assert not migrate_access(access)
+            assert rule["label"] == "owner" and rule["user_ids"] == ["1"]
+            assert "capabilities" not in rule
+            assert before == [allowed(mode, rules, "1", key) for key in CAPABILITIES]
+
+
+def test_grouped_rules_can_revoke_old_selections():
+    rule = {
+        "user_ids": ["1"],
+        "capabilities": ["gtnh.status", "gtnh.snapshot.delete"],
+        "snapshot": ["gtnh.snapshot.read"],
+    }
+    rules = [rule]
+    migrate_access({"rules": rules})
+    assert rule["control"] == ["gtnh.status"]
+    assert rule["snapshot"] == ["gtnh.snapshot.read", "gtnh.snapshot.delete"]
+    rule["snapshot"].remove("gtnh.snapshot.delete")
+    assert not allowed("whitelist", rules, "1", "gtnh.snapshot.delete")
+    assert allowed("whitelist", rules, "1", "gtnh.snapshot.read")

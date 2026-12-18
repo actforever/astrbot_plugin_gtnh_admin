@@ -10,7 +10,7 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star
 
 from .commands import ALIASES, parse_command
-from .policy import allowed
+from .policy import allowed, migrate_access
 from .protocol import (
     RedstingerError,
     format_reply,
@@ -27,6 +27,8 @@ class RedstingerPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
         self.config = config
+        if migrate_access(config.get("access", {})):
+            config.save_config()
 
     def _sender_id(self, event: AstrMessageEvent) -> str:
         return str(event.get_sender_id())

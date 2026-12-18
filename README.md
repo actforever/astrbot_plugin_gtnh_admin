@@ -44,22 +44,22 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - `blacklist`：规则内列出的能力拒绝，其他能力允许。
 - 同一用户出现在多条规则中时，能力取并集。
 
-能力标识：
+每条用户规则分为「服务控制」「玩家与白名单」「快照管理」三组。首次加载 0.1.15 时，插件自动将旧 `capabilities` 列表迁移到 `control`、`rcon`、`snapshot` 并保存。升级前请备份配置，若回退到旧版需恢复对应的配置备份。
 
-| 能力 | 用途 |
-| --- | --- |
-| `gtnh.status` | 查询服务状态 |
-| `gtnh.players` | 查询在线玩家 |
-| `gtnh.whitelist.read` | 查询白名单 |
-| `gtnh.whitelist.write` | 增删白名单 |
-| `gtnh.control.start` | 启动服务 |
-| `gtnh.control.stop` | 停止服务 |
-| `gtnh.control.restart` | 重启服务 |
-| `gtnh.snapshot.read` | 查询快照与恢复状态 |
-| `gtnh.snapshot.create` | 触发快照 |
-| `gtnh.snapshot.restore` | 恢复快照 |
-| `gtnh.snapshot.rename` | 重命名快照 |
-| `gtnh.snapshot.delete` | 永久删除快照 |
+| 分组 | 能力 | 用途 |
+| --- | --- | --- |
+| 服务控制 | `gtnh.status` | 查询服务状态 |
+| 服务控制 | `gtnh.control.start` | 启动服务 |
+| 服务控制 | `gtnh.control.stop` | 停止服务 |
+| 服务控制 | `gtnh.control.restart` | 重启服务 |
+| 玩家与白名单 | `gtnh.players` | 查询在线玩家 |
+| 玩家与白名单 | `gtnh.whitelist.read` | 查询白名单 |
+| 玩家与白名单 | `gtnh.whitelist.write` | 增删白名单 |
+| 快照管理 | `gtnh.snapshot.read` | 查询快照 |
+| 快照管理 | `gtnh.snapshot.create` | 创建快照 |
+| 快照管理 | `gtnh.snapshot.restore` | 恢复快照 |
+| 快照管理 | `gtnh.snapshot.rename` | 重命名快照 |
+| 快照管理 | `gtnh.snapshot.delete` | 删除快照 |
 
 ## 指令
 

@@ -56,19 +56,46 @@
                 "default": [],
                 "_special": "sender_id"
               },
-              "capabilities": {
+              "control": {
                 "type": "list",
-                "description": "能力",
+                "description": "服务控制",
                 "default": [],
                 "render_type": "checkbox",
                 "options": [
                   "gtnh.status",
-                  "gtnh.players",
-                  "gtnh.whitelist.read",
-                  "gtnh.whitelist.write",
                   "gtnh.control.start",
                   "gtnh.control.stop",
-                  "gtnh.control.restart",
+                  "gtnh.control.restart"
+                ],
+                "labels": [
+                  "查询服务状态",
+                  "启动服务",
+                  "停止服务",
+                  "重启服务"
+                ]
+              },
+              "rcon": {
+                "type": "list",
+                "description": "玩家与白名单",
+                "default": [],
+                "render_type": "checkbox",
+                "options": [
+                  "gtnh.players",
+                  "gtnh.whitelist.read",
+                  "gtnh.whitelist.write"
+                ],
+                "labels": [
+                  "查询在线玩家",
+                  "查询白名单",
+                  "增删白名单"
+                ]
+              },
+              "snapshot": {
+                "type": "list",
+                "description": "快照管理",
+                "default": [],
+                "render_type": "checkbox",
+                "options": [
                   "gtnh.snapshot.read",
                   "gtnh.snapshot.create",
                   "gtnh.snapshot.restore",
@@ -76,18 +103,11 @@
                   "gtnh.snapshot.delete"
                 ],
                 "labels": [
-                  "查询服务状态",
-                  "查询在线玩家",
-                  "查询白名单",
-                  "增删白名单",
-                  "启动服务",
-                  "停止服务",
-                  "重启服务",
-                  "查询快照与任务",
-                  "触发快照",
+                  "查询快照",
+                  "创建快照",
                   "恢复快照",
                   "重命名快照",
-                  "永久删除快照"
+                  "删除快照"
                 ]
               }
             }
