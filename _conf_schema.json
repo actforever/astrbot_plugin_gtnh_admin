@@ -1,7 +1,7 @@
 {
   "base_url": {
     "type": "string",
-    "description": "redstinger 地址",
+    "description": "后端地址",
     "default": "http://127.0.0.1:8000",
     "hint": "AstrBot 容器内访问宿主机时通常使用 host.docker.internal；同一 Docker 网络可使用服务名。"
   },
