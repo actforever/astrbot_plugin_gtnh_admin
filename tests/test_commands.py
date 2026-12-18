@@ -201,6 +201,20 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("rs snapshot status", parse_command("rs help"))
         self.assertIsInstance(parse_command("rs snapshot status"), str)
 
+    def test_snapshot_list_aliases(self):
+        for alias in ("rs snapshots", "rs snapshot ls"):
+            token = alias.replace(" ", "_")
+            self.assertIn(token, ALIASES)
+            self.assertIn(token + "_help", ALIASES)
+            for suffix in ("", " help", " remove abcd"):
+                expected = parse_command("rs snapshot list" + suffix)
+                self.assertEqual(parse_command(alias + suffix), expected)
+                self.assertEqual(parse_command("/" + token + suffix), expected)
+            self.assertEqual(
+                parse_command("/" + token + "_help"),
+                parse_command("rs snapshot list help"),
+            )
+
     def test_queries(self):
         for text in ("snapshot list", "control status", "rcon list"):
             cmd, params = parse_command("rs " + text)

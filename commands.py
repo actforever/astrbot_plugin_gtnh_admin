@@ -49,7 +49,15 @@ GROUPS = {
 }
 
 # AstrBot 按首个单词匹配命令，只有命令部分使用下划线别名。
-_COMMAND_NAMES = {*GROUPS, *COMMANDS, "snapshot rm", "rcon whitelist", "whitelist"}
+_COMMAND_NAMES = {
+    *GROUPS,
+    *COMMANDS,
+    "snapshots",
+    "snapshot ls",
+    "snapshot rm",
+    "rcon whitelist",
+    "whitelist",
+}
 _COMMAND_NAMES.update(
     name.removeprefix("rcon ") for name in COMMANDS if name.startswith("rcon ")
 )
@@ -68,7 +76,7 @@ DESCRIPTIONS = {
     "control start": "启动服务",
     "control stop": "停止服务",
     "control restart": "重启服务",
-    "snapshot list": "列出可用快照",
+    "snapshot list": "列出可用快照，别名 rs snapshots、rs snapshot ls",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
@@ -161,6 +169,10 @@ def parse_command(
     words = message.split()[1:]
     if not words or words == ["help"]:
         return help_text()
+    if words[0] == "snapshots":
+        words[:1] = ["snapshot", "list"]
+    elif words[:2] == ["snapshot", "ls"]:
+        words[1] = "list"
     if words[0] not in ("snapshot", "control", "rcon"):
         words.insert(0, "rcon")
     group = words.pop(0)
