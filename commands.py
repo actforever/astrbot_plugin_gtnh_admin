@@ -170,7 +170,7 @@ def parse_command(
 ) -> str | tuple[Command, dict[str, str | list[str]] | None]:
     parts = message.strip().removeprefix("/").split(maxsplit=1)
     if not parts or (parts[0] != "rs" and parts[0] not in ALIASES):
-        return "未知命令，请输入 `rs help`。"
+        return help_text()
     parts[0] = parts[0].replace("_", " ")
     message = " ".join(parts)
     words = message.split()[1:]
@@ -195,7 +195,7 @@ def parse_command(
         name = "snapshot remove"
     command = COMMANDS.get(name)
     if not command:
-        return "未知命令。\n" + help_text(group)
+        return help_text()
     if words == ["help"]:
         return command_help(name)
     if name == "snapshot list":
