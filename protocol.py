@@ -28,12 +28,10 @@ _TASK_STATES = {
     "extracting": "正在解压",
     "switching": "正在切换存档",
     "succeeded": "恢复成功",
-    "rolling_back": "正在回滚",
-    "rolled_back": "回滚成功",
+    "compensating": "正在还原原存档",
     "stopping_service": "正在停止服务",
     "starting_service": "正在启动服务",
     "succeeded_start_failed": "恢复成功，但服务启动失败",
-    "rolled_back_start_failed": "回滚成功，但服务启动失败",
     "failed": "任务失败",
     "recovery_required": "需要人工检查存档",
 }
@@ -53,11 +51,10 @@ def _display_width(items, key):
 
 def _task_reply(task: dict[str, Any], width: int = 8) -> str:
     if task["state"] == "idle":
-        return "暂无恢复或回滚任务"
+        return "暂无恢复任务"
     state = _TASK_STATES.get(task["state"], "状态未知")
-    rollback = "可回滚" if task["can_rollback"] else "不可回滚"
     error = f"（{task['error']}）" if task.get("error") else ""
-    return f"任务 {_short_id(task['operation_id'], width)} {state}{error}，{rollback}"
+    return f"任务 {_short_id(task['operation_id'], width)} {state}{error}"
 
 
 def id_prefix(value: str) -> str:
@@ -72,16 +69,14 @@ def id_prefix(value: str) -> str:
     return compact
 
 
-def _matching_records(payload, key, value):
-    collection = "operations" if key == "operation_id" else "snapshots"
-    field = "operation_id" if key == "operation_id" else "id"
+def resolve_record(payload, key, value):
     data = payload.get("data")
-    if not isinstance(data, dict) or not isinstance(data.get(collection), list):
+    if not isinstance(data, dict) or not isinstance(data.get("snapshots"), list):
         raise RedstingerError("列表格式异常")
     matches = []
-    for item in data[collection]:
+    for item in data["snapshots"]:
         try:
-            uid = UUID(str(item[field]))
+            uid = UUID(str(item["id"]))
         except (KeyError, TypeError, ValueError) as exc:
             raise RedstingerError("列表中的 ID 无效") from exc
         if key == "filename":
@@ -90,13 +85,6 @@ def _matching_records(payload, key, value):
             matched = uid.hex.startswith(value)
         if matched:
             matches.append(item)
-    return matches
-
-
-def resolve_record(payload, key, value, *, history=None):
-    matches = _matching_records(payload, key, value)
-    if history is not None:
-        matches.extend(_matching_records(history, "operation_id", value))
     if not matches:
         raise RedstingerError("未找到匹配记录，请核对 ID 或文件名")
     if len(matches) != 1:
@@ -107,28 +95,29 @@ def resolve_record(payload, key, value, *, history=None):
 def inspect_task(task):
     if task["state"] == "idle":
         return _task_reply(task)
-    action = "回滚" if task["action"] == "rollback" else "恢复"
     lines = [
-        f"{action}任务 ID：{task['operation_id']}",
+        f"恢复任务 ID：{task['operation_id']}",
         f"创建时间：{task['created_at']}",
         f"状态：{_TASK_STATES.get(task['state'], '状态未知')}",
-        f"可回滚：{'是' if task['can_rollback'] else '否'}",
     ]
-    if task.get("backup_id"):
-        lines.append(f"快照 ID：{task['backup_id']}")
-    if task.get("source_operation_id"):
-        lines.append(f"来源任务 ID：{task['source_operation_id']}")
+    if task.get("snapshot_id"):
+        lines.append(f"目标快照 ID：{task['snapshot_id']}")
     if task.get("error"):
         lines.append(f"错误：{task['error']}")
     return "\n".join(lines)
 
 
-def inspect_backup(item):
+def inspect_snapshot(item):
+    source = (
+        "类型：恢复前目录快照"
+        if item.get("kind") == "directory"
+        else f"文件名：{item['filename']}"
+    )
     return (
         f"快照 ID：{item['id']}\n"
-        f"文件名：{item['filename']}\n"
+        f"{source}\n"
         f"显示名称：{item.get('display_name') or item['filename']}\n"
-        f"创建时间（文件修改时间）：{item['created_at']}\n"
+        f"创建时间：{item['created_at']}\n"
         f"大小：{item['size'] / 1_000_000_000:.4f} GB\n"
         f"状态：{item['status']}\n"
         f"描述：{item.get('description') or '无'}"
@@ -176,12 +165,6 @@ def format_reply(payload: dict[str, Any]) -> str:
                 "| --- | --- | ---: | --- |",
                 *rows,
             ]
-        )
-    if "operations" in data:
-        width = _display_width(data["operations"], "operation_id")
-        return (
-            "\n".join(_task_reply(task, width) for task in data["operations"])
-            or "暂无恢复或回滚记录"
         )
     if "operation_id" in data:
         if "state" in data:

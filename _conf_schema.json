@@ -69,11 +69,11 @@
                   "gtnh.control.start",
                   "gtnh.control.stop",
                   "gtnh.control.restart",
-                  "gtnh.backup.read",
-                  "gtnh.backup.start",
-                  "gtnh.backup.restore",
-                  "gtnh.backup.rename",
-                  "gtnh.backup.delete"
+                  "gtnh.snapshot.read",
+                  "gtnh.snapshot.create",
+                  "gtnh.snapshot.restore",
+                  "gtnh.snapshot.rename",
+                  "gtnh.snapshot.delete"
                 ],
                 "labels": [
                   "查询服务状态",

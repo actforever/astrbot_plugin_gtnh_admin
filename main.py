@@ -15,7 +15,7 @@ from .protocol import (
     RedstingerError,
     format_reply,
     id_prefix,
-    inspect_backup,
+    inspect_snapshot,
     inspect_task,
     parse_response,
     resolve_record,
@@ -72,14 +72,14 @@ class RedstingerPlugin(Star):
 
     async def _inspect(self, params):
         if not params:
-            latest = await self._request("/api/v1/gtnh/backup/status")
+            latest = await self._request("/api/v1/gtnh/snapshot/status")
             return inspect_task(latest["data"])
         key, value = next(iter(params.items()))
         if key == "id":
             value = id_prefix(value)
         listing = await self._request("/api/v1/gtnh/snapshot/list")
         record = resolve_record(listing, key, value)
-        return inspect_backup(record)
+        return inspect_snapshot(record)
 
     async def _invoke(
         self,
@@ -96,12 +96,7 @@ class RedstingerPlugin(Star):
         try:
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
-            if params and "operation_id" in params:
-                value = id_prefix(params["operation_id"])
-                history = await self._request("/api/v1/gtnh/backup/history")
-                task = resolve_record(history, "operation_id", value)
-                params = {"operation_id": task["operation_id"]}
-            elif params and ("snapshot_id" in params or "filename" in params):
+            if params and ("snapshot_id" in params or "filename" in params):
                 key = "filename" if "filename" in params else "snapshot_id"
                 value = params[key] if key == "filename" else id_prefix(params[key])
                 listing = await self._request("/api/v1/gtnh/snapshot/list")
@@ -110,13 +105,12 @@ class RedstingerPlugin(Star):
                     raise RedstingerError("该快照暂不可用")
                 if "display_name" in params:
                     body = {
-                        "backup_id": item["id"],
+                        "snapshot_id": item["id"],
                         "display_name": params["display_name"],
                     }
                     await self._request(path, method=method, body=body)
                     return "已重命名快照"
-                key = "snapshot_id" if path.endswith("/restore") else "backup_id"
-                params = {key: item["id"]}
+                params = {"snapshot_id": item["id"]}
             return format_reply(
                 await self._request(path, method=method, params=params, body=body)
             )
@@ -147,7 +141,7 @@ class RedstingerPlugin(Star):
 
     @filter.llm_tool(name="redstinger_status")
     async def status_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 服务当前状态、运行状态和是否可处理游戏命令。"""
+        """查询 GTNH 服务当前的启动、运行、停止或恢复阶段，不检测 RCON 连接。"""
         yield event.plain_result(
             await self._invoke(event, "gtnh.status", "/api/v1/gtnh/control/status")
         )
@@ -168,30 +162,22 @@ class RedstingerPlugin(Star):
             )
         )
 
-    @filter.llm_tool(name="redstinger_backups")
-    async def backups_tool(self, event: AstrMessageEvent):
+    @filter.llm_tool(name="redstinger_snapshots")
+    async def snapshots_tool(self, event: AstrMessageEvent):
         """查询 GTNH 可用快照及其短 ID、显示名称、大小（GB）和创建时间。"""
         yield event.plain_result(
-            await self._invoke(event, "gtnh.backup.read", "/api/v1/gtnh/snapshot/list")
+            await self._invoke(
+                event, "gtnh.snapshot.read", "/api/v1/gtnh/snapshot/list"
+            )
         )
 
-    @filter.llm_tool(name="redstinger_backup_status")
-    async def backup_status_tool(
-        self, event: AstrMessageEvent, operation_id: str = "latest"
-    ):
-        """查询 GTNH 快照任务状态。
-
-        Args:
-            operation_id(string): 恢复或回滚任务短 ID 或 UUID，省略时可传 latest
-        """
-        params = (
-            None if operation_id.lower() == "latest" else {"operation_id": operation_id}
-        )
+    @filter.llm_tool(name="redstinger_snapshot_status")
+    async def snapshot_status_tool(self, event: AstrMessageEvent):
+        """查询 GTNH 最近一次恢复任务的状态。"""
         yield event.plain_result(
             await self._invoke(
                 event,
-                "gtnh.backup.read",
-                "/api/v1/gtnh/backup/status",
-                params=params,
+                "gtnh.snapshot.read",
+                "/api/v1/gtnh/snapshot/status",
             )
         )

@@ -11,11 +11,11 @@ CAPABILITIES = (
     "gtnh.control.start",
     "gtnh.control.stop",
     "gtnh.control.restart",
-    "gtnh.backup.read",
-    "gtnh.backup.start",
-    "gtnh.backup.restore",
-    "gtnh.backup.rename",
-    "gtnh.backup.delete",
+    "gtnh.snapshot.read",
+    "gtnh.snapshot.create",
+    "gtnh.snapshot.restore",
+    "gtnh.snapshot.rename",
+    "gtnh.snapshot.delete",
 )
 
 
@@ -27,15 +27,23 @@ def allowed(
 ) -> bool:
     """按名单模式判断用户能否使用单个能力。"""
     selected = {
-        item
+        (
+            "gtnh.snapshot.create"
+            if item == "gtnh.backup.start"
+            else item.replace("gtnh.backup.", "gtnh.snapshot.", 1)
+        )
         for rule in rules
         if user_id in {str(value) for value in rule.get("user_ids", [])}
         for item in rule.get("capabilities", [])
+        if isinstance(item, str)
     }
     if mode == "whitelist":
         return capability in selected
     if mode == "blacklist":
-        if capability == "gtnh.backup.restore" and "gtnh.backup.rollback" in selected:
+        if (
+            capability == "gtnh.snapshot.restore"
+            and "gtnh.snapshot.rollback" in selected
+        ):
             return False
         return capability not in selected
     return False

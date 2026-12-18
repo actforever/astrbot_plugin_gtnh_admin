@@ -24,17 +24,19 @@ COMMANDS = {
     "control start": Command("gtnh.control.start", "control/start", "POST"),
     "control stop": Command("gtnh.control.stop", "control/stop", "POST"),
     "control restart": Command("gtnh.control.restart", "control/restart", "POST"),
-    "snapshot list": Command("gtnh.backup.read", "snapshot/list"),
-    "snapshot inspect": Command("gtnh.backup.read", "snapshot/inspect", argument="id"),
-    "snapshot create": Command("gtnh.backup.start", "rcon/backup/start", "POST"),
+    "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
+    "snapshot inspect": Command(
+        "gtnh.snapshot.read", "snapshot/inspect", argument="id"
+    ),
+    "snapshot create": Command("gtnh.snapshot.create", "snapshot/create", "POST"),
     "snapshot restore": Command(
-        "gtnh.backup.restore", "restore", "POST", "snapshot_id"
+        "gtnh.snapshot.restore", "snapshot/restore", "POST", "snapshot_id"
     ),
     "snapshot rename": Command(
-        "gtnh.backup.rename", "backup/metadata", "POST", "snapshot_id"
+        "gtnh.snapshot.rename", "snapshot/metadata", "POST", "snapshot_id"
     ),
     "snapshot remove": Command(
-        "gtnh.backup.delete", "backup/delete", "POST", "snapshot_id"
+        "gtnh.snapshot.delete", "snapshot/delete", "POST", "snapshot_id"
     ),
 }
 

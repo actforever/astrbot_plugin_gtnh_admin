@@ -55,11 +55,11 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | `gtnh.control.start` | 启动服务 |
 | `gtnh.control.stop` | 停止服务 |
 | `gtnh.control.restart` | 重启服务 |
-| `gtnh.backup.read` | 查询快照、任务和历史 |
-| `gtnh.backup.start` | 触发快照 |
-| `gtnh.backup.restore` | 恢复快照 |
-| `gtnh.backup.rename` | 重命名快照 |
-| `gtnh.backup.delete` | 永久删除快照 |
+| `gtnh.snapshot.read` | 查询快照与恢复状态 |
+| `gtnh.snapshot.create` | 触发快照 |
+| `gtnh.snapshot.restore` | 恢复快照 |
+| `gtnh.snapshot.rename` | 重命名快照 |
+| `gtnh.snapshot.delete` | 永久删除快照 |
 
 ## 指令
 
@@ -117,7 +117,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 列表按北京时间显示 ready 快照，文件大小以 GB 计。ID 可用唯一前缀或完整 UUID。inspect 与 restore 也可精确匹配 ZIP 文件名。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 
-恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。升级需要支持 snapshot/list 与 restore 的后端。原有 backup 权限键继续使用，所有快照的恢复统一检查 gtnh.backup.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
+恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
 
 ## LLM 工具
 
@@ -126,14 +126,14 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - `redstinger_status`
 - `redstinger_players`
 - `redstinger_whitelist`
-- `redstinger_backups`
-- `redstinger_backup_status`
+- `redstinger_snapshots`
+- `redstinger_snapshot_status`
 
 写入接口不会作为 LLM 工具自动调用。权限通过后仍需由用户发送显式指令。
 
 ## 行为约定
 
-- 指令和 LLM 工具只输出文字。服务状态直接使用后端消息，名单和快照查询保留必要信息及操作所需的 ID。
+- 指令和 LLM 工具只输出文字。服务状态直接使用后端消息。启动完成由服务日志标识，RCON 可能仍在初始化。名单和快照查询保留必要信息及操作所需的 ID。
 
 - HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
   `rs snapshot inspect` 查询结果。

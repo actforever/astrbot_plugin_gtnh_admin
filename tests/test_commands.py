@@ -111,17 +111,17 @@ class CommandTests(unittest.TestCase):
             ("control stop", "control/stop", "control.stop", None),
             ("control restart", "control/restart", "control.restart", None),
             ("control start", "control/start", "control.start", None),
-            ("snapshot create", "rcon/backup/start", "backup.start", None),
+            ("snapshot create", "snapshot/create", "snapshot.create", None),
             (
                 "snapshot restore abc",
-                "restore",
-                "backup.restore",
+                "snapshot/restore",
+                "snapshot.restore",
                 {"snapshot_id": "abc"},
             ),
             (
                 "snapshot remove abc",
-                "backup/delete",
-                "backup.delete",
+                "snapshot/delete",
+                "snapshot.delete",
                 {"snapshot_id": "abc"},
             ),
             (
