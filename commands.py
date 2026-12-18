@@ -76,12 +76,12 @@ DESCRIPTIONS = {
     "control start": "启动服务",
     "control stop": "停止服务",
     "control restart": "重启服务",
-    "snapshot list": "列出可用快照，别名 rs snapshots、rs snapshot ls",
+    "snapshot list": "列出可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
     "snapshot rename": "修改快照显示名称",
-    "snapshot remove": "永久删除一个或多个快照，别名 rs snapshot rm",
+    "snapshot remove": "永久删除一个或多个快照，别名 `rs snapshot rm`",
 }
 
 ARGUMENTS = {
@@ -163,7 +163,7 @@ def parse_command(
 ) -> str | tuple[Command, dict[str, str | list[str]] | None]:
     parts = message.strip().removeprefix("/").split(maxsplit=1)
     if not parts or (parts[0] != "rs" and parts[0] not in ALIASES):
-        return "未知命令，请输入 rs help。"
+        return "未知命令，请输入 `rs help`。"
     parts[0] = parts[0].replace("_", " ")
     message = " ".join(parts)
     words = message.split()[1:]

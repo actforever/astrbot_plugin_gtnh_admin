@@ -129,7 +129,7 @@ class RedstingerPlugin(Star):
 
     @filter.command("rs", alias=ALIASES)
     async def rs(self, event: AstrMessageEvent):
-        """管理 GTNH 服务，输入 rs help 查看命令。"""
+        """管理 GTNH 服务，输入 `rs help` 查看命令。"""
         result = parse_command(event.get_message_str())
         if isinstance(result, str):
             yield event.plain_result(result)
