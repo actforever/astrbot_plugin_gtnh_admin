@@ -15,19 +15,19 @@ class ProtocolTests(unittest.TestCase):
     def test_202_is_a_successful_submission(self):
         payload = {"code": 0, "message": "已提交", "data": {"accepted": True}}
 
-        self.assertIs(parse_response(202, payload, "trace"), payload)
+        self.assertIs(parse_response(202, payload), payload)
 
-    def test_business_error_includes_trace_id(self):
-        with self.assertRaisesRegex(RedstingerError, "结果未知.*1007.*trace"):
-            parse_response(
-                502,
-                {"code": 1007, "message": "写入结果未知", "data": None},
-                "trace",
-            )
+    def test_business_error_only_returns_message(self):
+        for status, code in ((409, 1103), (502, 1007), (200, 1007)):
+            with self.assertRaises(RedstingerError) as error:
+                parse_response(
+                    status, {"code": code, "message": "存档维护中", "data": None}
+                )
+            self.assertEqual(str(error.exception), "存档维护中")
 
     def test_non_object_payload_is_rejected(self):
         with self.assertRaisesRegex(RedstingerError, "JSON 对象"):
-            parse_response(200, [], "trace")
+            parse_response(200, [])
 
     def test_status_only_shows_message(self):
         data = {

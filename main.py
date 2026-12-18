@@ -66,11 +66,9 @@ class RedstingerPlugin(Star):
             try:
                 payload = await response.json(content_type=None)
             except (json.JSONDecodeError, aiohttp.ContentTypeError) as exc:
-                raise RedstingerError(
-                    f"redstinger 返回了无法解析的响应（HTTP {response.status}）"
-                ) from exc
+                raise RedstingerError("无法解析服务响应") from exc
 
-        return parse_response(response.status, payload, trace_id)
+        return parse_response(response.status, payload)
 
     async def _inspect(self, params):
         if not params:
@@ -122,8 +120,12 @@ class RedstingerPlugin(Star):
             return format_reply(
                 await self._request(path, method=method, params=params, body=body)
             )
-        except (RedstingerError, aiohttp.ClientError, TimeoutError) as exc:
-            return f"调用 redstinger 失败：{exc}"
+        except RedstingerError as exc:
+            return str(exc)
+        except TimeoutError:
+            return "服务请求超时"
+        except aiohttp.ClientError:
+            return "服务连接失败"
 
     @filter.command("rs", alias=ALIASES)
     async def rs(self, event: AstrMessageEvent):

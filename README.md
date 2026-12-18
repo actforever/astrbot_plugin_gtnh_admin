@@ -138,7 +138,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
   `rs snapshot inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
-- 插件会生成 `X-Trace-ID`，错误回复中也会显示该值，便于对照后端日志。
+- 插件会生成 `X-Trace-ID`，后端返回业务错误时只向用户显示 message。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。
 
 ## 验证
