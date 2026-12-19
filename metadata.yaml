@@ -1,10 +1,10 @@
 name: astrbot_plugin_redstinger
-display_name: redstinger 管理
+display_name: GTNH 管理
 author: pineclone
-version: "0.1.16"
+version: "0.1.17"
 desc: |
-  一些控制接口
-short_desc: 查询玩家、白名单、服务状态与快照，并执行显式管理操作。
+  GTNH 控制接口
+short_desc: 提供 GTNH 生命周期管理和其他控制前端
 category: integration
 tags:
   - gtnh
