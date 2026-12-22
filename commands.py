@@ -76,7 +76,7 @@ DESCRIPTIONS = {
     "server start": "启动服务",
     "server stop": "停止服务",
     "server restart": "重启服务",
-    "snapshot list": "默认列出最近 10 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
+    "snapshot list": "默认列出最近 5 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
@@ -85,7 +85,7 @@ DESCRIPTIONS = {
 }
 
 ARGUMENTS = {
-    "snapshot list": "[-n N | -a]",
+    "snapshot list": "[-n N] [-s N] [-p PAGE] | -a",
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
     "snapshot rename": "SNAPSHOT_ID NAME",
     "snapshot remove": "SNAPSHOT_ID [SNAPSHOT_ID ...]",
@@ -148,11 +148,13 @@ def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     if name == "snapshot list":
         text += (
-            "\n\n选项：\n\n- `-n N`、`--lines N`：列出最近 N 个可用快照，N 为正整数"
+            "\n\n选项：\n\n- `-n N`、`--lines N`：每页条数，默认 5"
+            "\n- `-s N`、`--skip N`：先跳过 N 个可用快照，默认 0"
+            "\n- `-p PAGE`、`--page PAGE`：从剩余快照中取第 PAGE 页，从 1 开始"
             "\n- `-a`、`--all`：列出全部可用快照"
         )
     example = {
-        "snapshot list": "-n 5",
+        "snapshot list": "-p 2",
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
         "snapshot rename": "52073e69 开荒第一天",
@@ -201,17 +203,30 @@ def parse_command(
     if words == ["help"]:
         return command_help(name)
     if name == "snapshot list":
-        if not words:
-            return command, {"lines": "10"}
         if words in (["-a"], ["--all"]):
             return command, None
-        if (
-            len(words) == 2
-            and words[0] in ("-n", "--lines")
-            and re.fullmatch(r"[1-9][0-9]*", words[1])
-        ):
-            return command, {"lines": words[1]}
-        return command_help(name)
+        if len(words) % 2:
+            return command_help(name)
+        flags = {
+            "-n": "lines",
+            "--lines": "lines",
+            "-s": "skip",
+            "--skip": "skip",
+            "-p": "page",
+            "--page": "page",
+        }
+        options = {}
+        for flag, value in zip(words[::2], words[1::2]):
+            key = flags.get(flag)
+            if not key or key in options:
+                return command_help(name)
+            if not re.fullmatch(r"[1-9][0-9]*", value) and not (
+                key == "skip" and value == "0"
+            ):
+                return command_help(name)
+            options[key] = value
+        options.setdefault("lines", "5")
+        return command, options
     if name == "snapshot inspect" and (
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):

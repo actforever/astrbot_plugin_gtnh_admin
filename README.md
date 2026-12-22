@@ -110,7 +110,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ```text
 /rs snapshot create
-/rs snapshot list [-n N | -a]
+/rs snapshot list [-n N] [-s N] [-p PAGE] | -a
 /rs snapshot inspect [latest|SNAPSHOT_ID]
 /rs snapshot rename SNAPSHOT_ID NAME
 /rs snapshot restore SNAPSHOT_ID
@@ -122,7 +122,17 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 例如 `/rs_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
 
-列表按创建时间从新到旧展示最近 10 个可用快照，时间为北京时间。所有列表别名都支持 `-n N` 或 `--lines N` 指定正整数条数，例如 `/rs snapshots -n 5`。使用 `-a` 或 `--all` 查看全部，例如 `/rs_snapshot_ls --all`。
+列表按创建时间从新到旧展示最近 5 个可用快照，时间为北京时间。所有列表别名都支持以下选项，短选项和长选项可以混用，顺序不限。
+
+| 选项 | 示例 | 显示范围 |
+| --- | --- | --- |
+| `-n` / `--lines` 每页条数 | `/rs snapshots -n 3` | 第 1～3 条 |
+| `-p` / `--page` 页码 | `/rs snapshot ls -p 2` | 第 6～10 条 |
+| `-s` / `--skip` 跳过条数 | `/rs_snapshot_list --skip 3` | 第 4～8 条 |
+| 先跳过，再分页 | `/rs snapshots -s 2 -p 2 -n 5` | 第 8～12 条 |
+| `-a` / `--all` 单独使用 | `/rs_snapshot_ls --all` | 全部可用快照 |
+
+页码和每页条数为正整数，跳过条数为非负整数。每次查询都按最新列表计算，新增或删除快照可能改变页内位置。恢复和删除前请核对快照 ID。
 
 文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 

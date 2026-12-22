@@ -241,6 +241,7 @@ class CommandTests(unittest.TestCase):
     def test_list_options_and_help(self):
         cmd = COMMANDS["snapshot list"]
         usage = parse_command("rs snapshot list help")
+        self.assertIn("最近 5 个可用快照", usage)
         for alias in ("rs snapshots", "rs snapshot ls", "rs snapshot rm"):
             self.assertIn(f"`{alias}`", parse_command("rs snapshot help"))
         for name in (
@@ -249,11 +250,22 @@ class CommandTests(unittest.TestCase):
             "/rs_snapshot_ls",
             "/rs_snapshots",
         ):
-            self.assertEqual(parse_command(name), (cmd, {"lines": "10"}))
+            self.assertEqual(parse_command(name), (cmd, {"lines": "5"}))
             for flag in ("-n", "--lines"):
                 self.assertEqual(
                     parse_command(f"{name} {flag} 3"), (cmd, {"lines": "3"})
                 )
+            for suffix in ("-s 2 -p 3 -n 4", "--page 3 --lines 4 --skip 2"):
+                self.assertEqual(
+                    parse_command(f"{name} {suffix}"),
+                    (cmd, {"lines": "4", "skip": "2", "page": "3"}),
+                )
+            self.assertEqual(
+                parse_command(f"{name} -p 2"), (cmd, {"lines": "5", "page": "2"})
+            )
+            self.assertEqual(
+                parse_command(f"{name} -s 0"), (cmd, {"lines": "5", "skip": "0"})
+            )
             for flag in ("-a", "--all"):
                 self.assertEqual(parse_command(f"{name} {flag}"), (cmd, None))
             for invalid in (
@@ -262,6 +274,15 @@ class CommandTests(unittest.TestCase):
                 "--lines -1",
                 "-n a",
                 "-a -n 5",
+                "-s -1",
+                "--skip",
+                "-p 0",
+                "--page 1.5",
+                "-p 2 --page 3",
+                "--skip 1 -s 2",
+                "-n 1 --lines 2",
+                "-a -p 2",
+                "-s 2 --all",
                 "--all 3",
                 "-x",
             ):

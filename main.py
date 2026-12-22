@@ -98,9 +98,15 @@ class RedstingerPlugin(Star):
             if path == "/api/v1/gtnh/snapshot/list" and params:
                 try:
                     limit = int(params["lines"])
+                    skip = int(params.get("skip", "0"))
+                    page = int(params.get("page", "1"))
                 except ValueError:
-                    return "快照查询数量过大"
-                return format_reply(await self._request(path), snapshot_limit=limit)
+                    return "快照分页参数过大"
+                return format_reply(
+                    await self._request(path),
+                    snapshot_limit=limit,
+                    snapshot_offset=skip + (page - 1) * limit,
+                )
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
             if path == "/api/v1/gtnh/snapshot/delete" and params:
