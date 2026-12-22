@@ -157,7 +157,9 @@ class RedstingerPlugin(Star):
     async def status_tool(self, event: AstrMessageEvent):
         """查询 GTNH 服务当前的启动、运行、停止或恢复阶段，不检测 RCON 连接。"""
         yield event.plain_result(
-            await self._invoke(event, "gtnh.status", "/api/v1/gtnh/control/status")
+            await self._invoke(
+                event, "gtnh.server.status", "/api/v1/gtnh/server/status"
+            )
         )
 
     @filter.llm_tool(name="redstinger_players")

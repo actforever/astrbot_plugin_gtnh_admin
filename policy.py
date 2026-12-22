@@ -4,11 +4,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 CAPABILITY_GROUPS = {
-    "control": (
-        "gtnh.status",
-        "gtnh.control.start",
-        "gtnh.control.stop",
-        "gtnh.control.restart",
+    "server": (
+        "gtnh.server.status",
+        "gtnh.server.start",
+        "gtnh.server.stop",
+        "gtnh.server.restart",
     ),
     "rcon": ("gtnh.players", "gtnh.whitelist.read", "gtnh.whitelist.write"),
     "snapshot": (
@@ -22,12 +22,20 @@ CAPABILITY_GROUPS = {
 CAPABILITIES = tuple(item for group in CAPABILITY_GROUPS.values() for item in group)
 
 
+def _migrate_capability(item):
+    if item == "gtnh.status":
+        return "gtnh.server.status"
+    if item == "gtnh.backup.start":
+        return "gtnh.snapshot.create"
+    return item.replace("gtnh.control.", "gtnh.server.", 1).replace(
+        "gtnh.backup.", "gtnh.snapshot.", 1
+    )
+
+
 def _selected(rule, mode):
     selected = {
-        "gtnh.snapshot.create"
-        if item == "gtnh.backup.start"
-        else item.replace("gtnh.backup.", "gtnh.snapshot.", 1)
-        for key in (*CAPABILITY_GROUPS, "capabilities")
+        _migrate_capability(item)
+        for key in (*CAPABILITY_GROUPS, "control", "capabilities")
         for item in rule.get(key, [])
         if isinstance(item, str)
     }
@@ -37,15 +45,16 @@ def _selected(rule, mode):
 
 
 def migrate_access(access):
-    """将旧的平铺能力列表移到三个复选框组，避免取消勾选后仍受旧值影响。"""
+    """迁移旧权限组和能力列表，避免取消勾选后仍受旧值影响。"""
     changed = False
     for rule in access.get("rules", []):
-        if "capabilities" not in rule:
+        if "capabilities" not in rule and "control" not in rule:
             continue
         selected = _selected(rule, access.get("mode", "whitelist"))
         for key, options in CAPABILITY_GROUPS.items():
             rule[key] = [item for item in options if item in selected]
-        del rule["capabilities"]
+        rule.pop("capabilities", None)
+        rule.pop("control", None)
         changed = True
     return changed
 

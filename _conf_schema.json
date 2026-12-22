@@ -56,16 +56,16 @@
                 "default": [],
                 "_special": "sender_id"
               },
-              "control": {
+              "server": {
                 "type": "list",
                 "description": "服务控制",
                 "default": [],
                 "render_type": "checkbox",
                 "options": [
-                  "gtnh.status",
-                  "gtnh.control.start",
-                  "gtnh.control.stop",
-                  "gtnh.control.restart"
+                  "gtnh.server.status",
+                  "gtnh.server.start",
+                  "gtnh.server.stop",
+                  "gtnh.server.restart"
                 ],
                 "labels": [
                   "查询服务状态",

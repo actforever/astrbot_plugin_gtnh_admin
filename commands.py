@@ -21,10 +21,10 @@ COMMANDS = {
     "rcon whitelist remove": Command(
         "gtnh.whitelist.write", "rcon/whitelist/remove", "POST", "player_name"
     ),
-    "control status": Command("gtnh.status", "control/status"),
-    "control start": Command("gtnh.control.start", "control/start", "POST"),
-    "control stop": Command("gtnh.control.stop", "control/stop", "POST"),
-    "control restart": Command("gtnh.control.restart", "control/restart", "POST"),
+    "server status": Command("gtnh.server.status", "server/status"),
+    "server start": Command("gtnh.server.start", "server/start", "POST"),
+    "server stop": Command("gtnh.server.stop", "server/stop", "POST"),
+    "server restart": Command("gtnh.server.restart", "server/restart", "POST"),
     "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
     "snapshot inspect": Command(
         "gtnh.snapshot.read", "snapshot/inspect", argument="snapshot_id"
@@ -44,7 +44,7 @@ COMMANDS = {
 
 GROUPS = {
     "rcon": "通过RCON连接到服务器并执行指令",
-    "control": "查询服务进程状态，启动、停止或重启服务",
+    "server": "查询服务进程状态，启动、停止或重启服务",
     "snapshot": "管理快照和恢复存档",
 }
 
@@ -72,10 +72,10 @@ DESCRIPTIONS = {
     "rcon whitelist list": "列出白名单列表",
     "rcon whitelist add": "将玩家加入白名单",
     "rcon whitelist remove": "将玩家移出白名单",
-    "control status": "查看服务状态",
-    "control start": "启动服务",
-    "control stop": "停止服务",
-    "control restart": "重启服务",
+    "server status": "查看服务状态",
+    "server start": "启动服务",
+    "server stop": "停止服务",
+    "server restart": "重启服务",
     "snapshot list": "默认列出最近 10 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
@@ -116,7 +116,7 @@ OVERVIEW = """命令用法：
 
 - `rs list`：列出在线玩家列表
 - `rs whitelist`：列出白名单列表
-- `rs control status`：查看服务状态
+- `rs server status`：查看服务状态
 - `rs snapshot list`：列出可用快照列表
 - `rs help`：打印当前帮助文档
 
@@ -124,7 +124,7 @@ OVERVIEW = """命令用法：
 命令列表：
 
 - `rs rcon`：通过RCON连接到服务器并执行指令
-- `rs control`：查询服务进程状态，启动、停止或重启服务
+- `rs server`：查询服务进程状态，启动、停止或重启服务
 - `rs snapshot`：管理快照和恢复存档"""
 
 

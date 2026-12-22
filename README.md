@@ -5,6 +5,8 @@ AstrBot 插件项目，源码目录名为 `redstinger-astrbot-plugin`。插件�
 
 ## 安装
 
+0.1.18 需要支持 /api/v1/gtnh/server/* 的后端。将 /rs control 改为 /rs server，下划线别名同步更新为 /rs_server_*。升级前备份插件配置。首次加载时自动将 control 权限组迁至 server，将 gtnh.status 和 gtnh.control.* 权限迁至 gtnh.server.*，保留原有授权和拒绝规则。
+
 手动安装时，将源码复制到以下目录，保留原插件标识。
 
 ```text
@@ -44,14 +46,14 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 - `blacklist`：规则内列出的能力拒绝，其他能力允许。
 - 同一用户出现在多条规则中时，能力取并集。
 
-每条用户规则分为「服务控制」「玩家与白名单」「快照管理」三组。首次加载 0.1.15 时，插件自动将旧 `capabilities` 列表迁移到 `control`、`rcon`、`snapshot` 并保存。升级前请备份配置，若回退到旧版需恢复对应的配置备份。
+每条用户规则分为「服务控制」「玩家与白名单」「快照管理」三组。首次加载旧配置时，插件自动将旧 `capabilities` 列表迁移到 `server`、`rcon`、`snapshot` 并保存。升级前请备份配置，若回退到旧版需恢复对应的配置备份。
 
 | 分组 | 能力 | 用途 |
 | --- | --- | --- |
-| 服务控制 | `gtnh.status` | 查询服务状态 |
-| 服务控制 | `gtnh.control.start` | 启动服务 |
-| 服务控制 | `gtnh.control.stop` | 停止服务 |
-| 服务控制 | `gtnh.control.restart` | 重启服务 |
+| 服务控制 | `gtnh.server.status` | 查询服务状态 |
+| 服务控制 | `gtnh.server.start` | 启动服务 |
+| 服务控制 | `gtnh.server.stop` | 停止服务 |
+| 服务控制 | `gtnh.server.restart` | 重启服务 |
 | 玩家与白名单 | `gtnh.players` | 查询在线玩家 |
 | 玩家与白名单 | `gtnh.whitelist.read` | 查询白名单 |
 | 玩家与白名单 | `gtnh.whitelist.write` | 增删白名单 |
@@ -70,15 +72,15 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | --- | --- |
 | `/rs help` | `/rs_help` |
 | `/rs snapshot help` | `/rs_snapshot_help` |
-| `/rs control status` | `/rs_control_status` |
+| `/rs server status` | `/rs_server_status` |
 | `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
 | `/rs snapshot inspect 52073e69` | `/rs_snapshot_inspect 52073e69` |
 
 输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs snapshot help`、
-`/rs control help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
+`/rs server help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
 帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
 `/rs snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-直接输入 `/rs rcon`、`/rs control` 或 `/rs snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/rs status` 返回总帮助，`/rs snapshot status` 返回 `/rs snapshot help`。已知命令参数错误时显示该命令的用法。
+直接输入 `/rs rcon`、`/rs server` 或 `/rs snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/rs status` 返回总帮助，`/rs snapshot status` 返回 `/rs snapshot help`。已知命令参数错误时显示该命令的用法。
 
 ### RCON（默认分组）
 
@@ -98,10 +100,10 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ### 服务控制
 
 ```text
-/rs control status
-/rs control start
-/rs control stop
-/rs control restart
+/rs server status
+/rs server start
+/rs server stop
+/rs server restart
 ```
 
 ### 快照
@@ -142,7 +144,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 - 指令和 LLM 工具只输出文字。服务状态直接使用后端消息。启动完成由服务日志标识，RCON 可能仍在初始化。名单和快照查询保留必要信息及操作所需的 ID。
 
-- HTTP 202 表示后台任务已提交，不表示完成；使用 `rs control status` 或
+- HTTP 202 表示后台任务已提交，不表示完成；使用 `rs server status` 或
   `rs snapshot inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，后端返回业务错误时只向用户显示 message。

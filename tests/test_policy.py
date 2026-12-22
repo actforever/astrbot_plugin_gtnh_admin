@@ -7,26 +7,26 @@ from policy import CAPABILITIES, CAPABILITY_GROUPS, allowed, migrate_access
 
 class PolicyTests(unittest.TestCase):
     def test_whitelist_defaults_to_deny(self):
-        rules = [{"user_ids": ["1"], "capabilities": ["gtnh.status"]}]
+        rules = [{"user_ids": ["1"], "capabilities": ["gtnh.server.status"]}]
 
-        self.assertTrue(allowed("whitelist", rules, "1", "gtnh.status"))
-        self.assertFalse(allowed("whitelist", rules, "2", "gtnh.status"))
+        self.assertTrue(allowed("whitelist", rules, "1", "gtnh.server.status"))
+        self.assertFalse(allowed("whitelist", rules, "2", "gtnh.server.status"))
         self.assertFalse(allowed("whitelist", rules, "1", "gtnh.players"))
 
     def test_blacklist_defaults_to_allow(self):
         rules = [{"user_ids": ["1"], "capabilities": ["gtnh.snapshot.delete"]}]
 
         self.assertFalse(allowed("blacklist", rules, "1", "gtnh.snapshot.delete"))
-        self.assertTrue(allowed("blacklist", rules, "1", "gtnh.status"))
+        self.assertTrue(allowed("blacklist", rules, "1", "gtnh.server.status"))
         self.assertTrue(allowed("blacklist", rules, "2", "gtnh.snapshot.delete"))
 
     def test_same_user_rules_are_merged(self):
         rules = [
-            {"user_ids": ["1"], "capabilities": ["gtnh.status"]},
+            {"user_ids": ["1"], "capabilities": ["gtnh.server.status"]},
             {"user_ids": ["1"], "capabilities": ["gtnh.players"]},
         ]
 
-        self.assertTrue(allowed("whitelist", rules, "1", "gtnh.status"))
+        self.assertTrue(allowed("whitelist", rules, "1", "gtnh.server.status"))
         self.assertTrue(allowed("whitelist", rules, "1", "gtnh.players"))
 
 
@@ -90,13 +90,31 @@ def test_migrate_permissions_preserves_each_decision():
 def test_grouped_rules_can_revoke_old_selections():
     rule = {
         "user_ids": ["1"],
-        "capabilities": ["gtnh.status", "gtnh.snapshot.delete"],
+        "capabilities": ["gtnh.server.status", "gtnh.snapshot.delete"],
         "snapshot": ["gtnh.snapshot.read"],
     }
     rules = [rule]
     migrate_access({"rules": rules})
-    assert rule["control"] == ["gtnh.status"]
+    assert rule["server"] == ["gtnh.server.status"]
     assert rule["snapshot"] == ["gtnh.snapshot.read", "gtnh.snapshot.delete"]
     rule["snapshot"].remove("gtnh.snapshot.delete")
     assert not allowed("whitelist", rules, "1", "gtnh.snapshot.delete")
     assert allowed("whitelist", rules, "1", "gtnh.snapshot.read")
+
+
+def test_server_permissions_migrate_without_changing_access():
+    for mode in ("whitelist", "blacklist"):
+        for group in ("control", "capabilities"):
+            rule = {"user_ids": ["1"], group: ["gtnh.status", "gtnh.control.stop"]}
+            access = {"mode": mode, "rules": [rule]}
+            for migrated in (False, True):
+                if migrated:
+                    assert migrate_access(access)
+                    assert group not in rule
+                    assert rule["server"] == ["gtnh.server.status", "gtnh.server.stop"]
+                    assert not migrate_access(access)
+                for action in ("status", "start", "stop", "restart"):
+                    selected = action in ("status", "stop")
+                    assert allowed(mode, [rule], "1", f"gtnh.server.{action}") == (
+                        selected if mode == "whitelist" else not selected
+                    )

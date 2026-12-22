@@ -27,7 +27,7 @@ class CommandTests(unittest.TestCase):
         for name in (
             *COMMANDS,
             "rcon",
-            "control",
+            "server",
             "snapshot",
             "snapshot rm",
             "rcon whitelist",
@@ -58,20 +58,22 @@ class CommandTests(unittest.TestCase):
             )
         for head in (
             "redstinger",
-            "redstinger_control_stop",
-            "rs__control_stop",
-            "rs_control_stop_now",
+            "redstinger_server_stop",
+            "rs__server_stop",
+            "rs_server_stop_now",
         ):
             self.assertNotIn(head, ALIASES)
-            self.assertIsInstance(parse_command(f"/{head} control stop"), str)
-        self.assertIsInstance(parse_command("/rs_control_stop now"), str)
+            self.assertIsInstance(parse_command(f"/{head} server stop"), str)
+        self.assertIsInstance(parse_command("/rs_server_stop now"), str)
 
     def test_unknown_commands_use_deepest_matched_help(self):
         for message, expected in (
             ("/rs status", "/rs help"),
+            ("/rs control status", "/rs help"),
+            ("/rs_control_start", "/rs help"),
             ("/rs unknown help", "/rs help"),
             ("/rs_status", "/rs help"),
-            ("/rs control bogus", "/rs control help"),
+            ("/rs server bogus", "/rs server help"),
             ("/rs snapshot status", "/rs snapshot help"),
             ("/rs_snapshot bogus", "/rs snapshot help"),
             ("/rs rcon status", "/rs rcon help"),
@@ -100,7 +102,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(
             {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
         )
-        for group in ("snapshot", "control", "rcon", "rcon whitelist"):
+        for group in ("snapshot", "server", "rcon", "rcon whitelist"):
             help_text = parse_command(f"rs {group} help")
             self.assertIn("命令列表：", help_text)
             if group != "rcon whitelist":
@@ -109,7 +111,7 @@ class CommandTests(unittest.TestCase):
             for name in COMMANDS:
                 if name.startswith(group + " "):
                     self.assertIn("- `rs " + name, help_text)
-        self.assertNotIn("rollback", parse_command("rs control help"))
+        self.assertNotIn("rollback", parse_command("rs server help"))
         self.assertNotIn("status", parse_command("rs snapshot help"))
 
     def test_command_usage(self):
@@ -123,8 +125,8 @@ class CommandTests(unittest.TestCase):
             self.assertIn("命令示例：", text)
             self.assertEqual(text, parse_command(f"rs {name} one two"))
         self.assertEqual(
-            parse_command("rs control stop help"),
-            "命令用法：\n\n- `rs control stop`\n\n> 停止服务",
+            parse_command("rs server stop help"),
+            "命令用法：\n\n- `rs server stop`\n\n> 停止服务",
         )
 
     def test_batch_remove(self):
@@ -150,9 +152,9 @@ class CommandTests(unittest.TestCase):
 
     def test_write_routes(self):
         for text, path, capability, params in [
-            ("control stop", "control/stop", "control.stop", None),
-            ("control restart", "control/restart", "control.restart", None),
-            ("control start", "control/start", "control.start", None),
+            ("server stop", "server/stop", "server.stop", None),
+            ("server restart", "server/restart", "server.restart", None),
+            ("server start", "server/start", "server.start", None),
             ("snapshot create", "snapshot/create", "snapshot.create", None),
             (
                 "snapshot restore abc",
@@ -266,7 +268,7 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(parse_command(f"{name} {invalid}"), usage)
 
     def test_queries(self):
-        for text in ("control status", "rcon list"):
+        for text in ("server status", "rcon list"):
             cmd, params = parse_command("rs " + text)
             self.assertEqual(
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
@@ -284,7 +286,7 @@ class CommandTests(unittest.TestCase):
             "stop",
             "rcon stop",
             "snapshot remove",
-            "control stop now",
+            "server stop now",
             "whitelist add",
             "list extra",
             "snapshot restore a b",
