@@ -107,6 +107,9 @@ class RedstingerPlugin(Star):
                     snapshot_limit=limit,
                     snapshot_offset=skip + (page - 1) * limit,
                 )
+            if path == "/api/v1/gtnh/snapshot/count":
+                listing = await self._request("/api/v1/gtnh/snapshot/list")
+                return format_reply(listing, snapshot_count=True)
             if path == "/api/v1/gtnh/snapshot/inspect":
                 return await self._inspect(params)
             if path == "/api/v1/gtnh/snapshot/delete" and params:

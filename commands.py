@@ -26,6 +26,7 @@ COMMANDS = {
     "server stop": Command("gtnh.server.stop", "server/stop", "POST"),
     "server restart": Command("gtnh.server.restart", "server/restart", "POST"),
     "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
+    "snapshot count": Command("gtnh.snapshot.read", "snapshot/count"),
     "snapshot inspect": Command(
         "gtnh.snapshot.read", "snapshot/inspect", argument="snapshot_id"
     ),
@@ -77,6 +78,7 @@ DESCRIPTIONS = {
     "server stop": "停止服务",
     "server restart": "重启服务",
     "snapshot list": "默认列出最近 5 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
+    "snapshot count": "查询可用快照总数",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",

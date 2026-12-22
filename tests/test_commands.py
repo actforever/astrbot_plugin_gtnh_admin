@@ -224,6 +224,12 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("rs snapshot status", parse_command("rs help"))
         self.assertIsInstance(parse_command("rs snapshot status"), str)
 
+    def test_snapshot_count(self):
+        cmd = COMMANDS["snapshot count"]
+        for text in ("rs snapshot count", "/rs_snapshot_count"):
+            self.assertEqual(parse_command(text), (cmd, None))
+        self.assertIn("查询可用快照总数", parse_command("rs snapshot help"))
+
     def test_snapshot_list_aliases(self):
         for alias in ("rs snapshots", "rs snapshot ls"):
             token = alias.replace(" ", "_")

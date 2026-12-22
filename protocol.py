@@ -137,6 +137,7 @@ def format_reply(
     *,
     snapshot_limit: int | None = None,
     snapshot_offset: int = 0,
+    snapshot_count: bool = False,
 ) -> str:
     """指令和 LLM 工具共用文字回复，只展示查询和后续操作需要的信息。"""
     message = str(payload.get("message") or "操作成功")
@@ -154,14 +155,15 @@ def format_reply(
             return f"{data['player_name']} 已在白名单中"
         return f"{data['player_name']} 不在白名单中或已被移除"
     if "snapshots" in data:
-        width = _display_width(data["snapshots"], "id")
         ready = [item for item in data["snapshots"] if item.get("status") == "ready"]
-        total = len(ready)
-        if not total:
+        if snapshot_count:
+            return f"共 {len(ready)} 个可用快照"
+        if not ready:
             return "暂无可用快照"
-        if snapshot_offset >= total:
-            return f"超出查询范围，共 {total} 个可用快照"
-        end = min(snapshot_offset + snapshot_limit, total) if snapshot_limit else total
+        if snapshot_offset >= len(ready):
+            return "超出查询范围"
+        width = _display_width(data["snapshots"], "id")
+        end = snapshot_offset + snapshot_limit if snapshot_limit else None
         rows = []
         for item in ready[snapshot_offset:end]:
             display_name = (
@@ -175,8 +177,6 @@ def format_reply(
                 f"| {_short_id(item['id'], width)} | {display_name} | "
                 f"{created:%Y-%m-%d %H:%M:%S} | {item['size'] / 1_000_000_000:.4f} GB |"
             )
-        if snapshot_limit and (snapshot_offset or end < total):
-            rows.append(f"第 {snapshot_offset + 1}–{end} 条，共 {total} 个可用快照")
         return "\n".join(
             [
                 "| ID | 名称 | 创建时间 | 文件大小 |",

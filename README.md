@@ -111,6 +111,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ```text
 /rs snapshot create
 /rs snapshot list [-n N] [-s N] [-p PAGE] | -a
+/rs snapshot count
 /rs snapshot inspect [latest|SNAPSHOT_ID]
 /rs snapshot rename SNAPSHOT_ID NAME
 /rs snapshot restore SNAPSHOT_ID
@@ -121,6 +122,8 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
 
 例如 `/rs_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
+
+使用 `/rs snapshot count` 或 `/rs_snapshot_count` 单独查询可用快照总数，只统计状态为 `ready` 的 ZIP 和目录快照。列表不显示分页范围和总数。
 
 列表按创建时间从新到旧展示最近 5 个可用快照，时间为北京时间。所有列表别名都支持以下选项，短选项和长选项可以混用，顺序不限。
 

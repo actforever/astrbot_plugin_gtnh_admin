@@ -200,21 +200,27 @@ class ProtocolTests(unittest.TestCase):
         ]
         data = {"data": {"snapshots": [{"status": "pending"}, *items]}}
         output = format_reply(data, snapshot_limit=10)
-        self.assertEqual(len(output.splitlines()), 13)
-        self.assertIn("第 1–10 条，共 12 个可用快照", output)
+        self.assertEqual(len(output.splitlines()), 12)
         last = format_reply(data, snapshot_limit=5, snapshot_offset=10)
-        self.assertIn("第 11–12 条，共 12 个可用快照", last)
+        self.assertEqual(len(last.splitlines()), 4)
         self.assertIn(items[10]["id"], last)
         self.assertIn("row-11", last)
         self.assertNotIn("row-9", last)
         self.assertEqual(
             format_reply(data, snapshot_limit=5, snapshot_offset=12),
-            "超出查询范围，共 12 个可用快照",
+            "超出查询范围",
         )
         self.assertIn("row-9", output)
         self.assertNotIn("row-10", output)
         self.assertIn("row-11", format_reply(data))
         self.assertIn(items[0]["id"], format_reply(data, snapshot_limit=1))
+
+    def test_snapshot_count_only_includes_ready(self):
+        items = [{"status": "pending"}, {"status": "invalid"}]
+        data = {"data": {"snapshots": items, "count": 2}}
+        self.assertEqual(format_reply(data, snapshot_count=True), "共 0 个可用快照")
+        items.append({"status": "ready"})
+        self.assertEqual(format_reply(data, snapshot_count=True), "共 1 个可用快照")
 
     def test_snapshot_replies_keep_action_ids(self):
         item = {
