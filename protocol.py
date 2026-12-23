@@ -136,23 +136,23 @@ def _tag(value):
 
 
 def inspect_snapshot(item):
-    title = _markdown_text(item.get("display_name") or item["filename"])
+    display_name = _markdown_text(item.get("display_name") or item["filename"])
     source = item.get(
         "source", "checkpoint" if item.get("kind") == "directory" else "未知"
     )
     tags = " ".join(_tag(tag) for tag in item.get("tags", [])) or "无"
     return (
-        f"### {title}\n\n"
         "| 属性 | 内容 |\n"
         "| --- | --- |\n"
+        f"| 快照 ID | `{item['id']}` |\n"
+        f"| 显示名称 | {display_name} |\n"
         f"| 创建时间 | {_created_at(item)} |\n"
         f"| 大小 | {item['size'] / 1_000_000_000:.4f} GB |\n"
         f"| 状态 | `{item['status']}` |\n"
         f"| 来源 | `{source}` |\n"
         f"| 标签 | {tags} |\n"
         f"| 描述 | {_markdown_text(item.get('description') or '无')} |\n"
-        f"| 文件名 | {_markdown_text(item['filename'])} |\n\n"
-        f"**快照 ID**\n\n`{item['id']}`"
+        f"| 文件名 | {_markdown_text(item['filename'])} |"
     )
 
 

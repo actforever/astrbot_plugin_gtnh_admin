@@ -1,7 +1,7 @@
 name: astrbot_plugin_redstinger
 display_name: GTNH 管理
 author: pineclone
-version: "0.1.26"
+version: "0.1.27"
 desc: |
   GTNH 控制接口
 short_desc: 提供 GTNH 生命周期管理和其他控制前端

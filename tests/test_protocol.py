@@ -133,17 +133,17 @@ class ProtocolTests(unittest.TestCase):
                     source="manual",
                 )
             ),
-            "### 开荒\n\n"
             "| 属性 | 内容 |\n"
             "| --- | --- |\n"
+            f"| 快照 ID | `{uid}` |\n"
+            "| 显示名称 | 开荒 |\n"
             "| 创建时间 | 2026-12-08 17:37:20 |\n"
             "| 大小 | 0.0078 GB |\n"
             "| 状态 | `ready` |\n"
             "| 来源 | `manual` |\n"
             "| 标签 | `A` `B` |\n"
             "| 描述 | 第一天 |\n"
-            "| 文件名 | a.zip |\n\n"
-            f"**快照 ID**\n\n`{uid}`",
+            "| 文件名 | a.zip |",
         )
         escaped = inspect_snapshot(
             dict(
@@ -153,8 +153,8 @@ class ProtocolTests(unittest.TestCase):
                 description="a|b\n第二行",
             )
         )
-        self.assertEqual(len(escaped.splitlines()), 15)
-        self.assertTrue(escaped.startswith("### 开荒 第一天\n"))
+        self.assertEqual(len(escaped.splitlines()), 11)
+        self.assertIn("| 显示名称 | 开荒 第一天 |", escaped)
         self.assertIn(r"| 标签 | `` `x` `` `A\|B` |", escaped)
         self.assertIn(r"| 描述 | a\|b 第二行 |", escaped)
         for value in ("", "a.zip", "abc", "5207-", "52-07", "xyz1", uid + "0"):
