@@ -190,6 +190,22 @@ class CommandTests(unittest.TestCase):
                 )
                 self.assertIsInstance(parse_command("rs " + text + " confirm"), str)
 
+    def test_create_snapshot_name(self):
+        cmd = COMMANDS["snapshot create"]
+        for text in ("/rs snapshot create -n", "/rs_snapshot_create --name"):
+            self.assertEqual(
+                parse_command(text + " 第一次 登月"),
+                (cmd, {"display_name": "第一次 登月"}),
+            )
+            self.assertEqual(
+                parse_command(text + " " + "名" * 80),
+                (cmd, {"display_name": "名" * 80}),
+            )
+        help_text = parse_command("rs snapshot create help")
+        self.assertIn("--name", help_text)
+        for args in ("name", "-n", "--name", "-n one --name two", "-n " + "x" * 81):
+            self.assertEqual(parse_command("rs snapshot create " + args), help_text)
+
     def test_snapshot_filename_rejected(self):
         for name in ("restore", "inspect", "rm", "remove", "rename"):
             for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):

@@ -121,7 +121,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ### 快照
 
 ```text
-/rs snapshot create
+/rs snapshot create [-n NAME]
 /rs snapshot list [-n N] [-s N] [-p PAGE] | -a
 /rs snapshot count
 /rs snapshot inspect [latest|SNAPSHOT_ID]
@@ -130,6 +130,8 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
 /rs snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
 ```
+
+`/rs snapshot create -n 开荒纪念` 或 `/rs_snapshot_create --name 第一次 登月` 在创建时指定显示名称，支持空格，最多 80 个字符。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。名称在 ZIP 就绪后生效。省略名称时，ZIP 默认名称去掉末尾的 `.zip`，目录名称保持不变。
 
 查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
 

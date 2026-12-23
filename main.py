@@ -95,6 +95,8 @@ class RedstingerPlugin(Star):
         if not self._can_use(event, capability):
             return f"无权使用能力：{capability}"
         try:
+            if path == "/api/v1/gtnh/snapshot/create" and params:
+                body, params = params, None
             if path == "/api/v1/gtnh/snapshot/list" and params:
                 try:
                     limit = int(params["lines"])

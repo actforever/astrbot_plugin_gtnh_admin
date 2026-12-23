@@ -84,13 +84,14 @@ DESCRIPTIONS = {
     "snapshot list": "默认列出最近 5 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot count": "查询可用快照总数",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
-    "snapshot create": "创建快照",
+    "snapshot create": "创建快照，可用 `-n` 或 `--name` 指定最多 80 个字符的显示名称",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
     "snapshot rename": "修改快照显示名称",
     "snapshot remove": "永久删除一个或多个快照，别名 `rs snapshot rm`",
 }
 
 ARGUMENTS = {
+    "snapshot create": "[-n NAME]",
     "server logs": "[-n N] [-s N] [-p PAGE]",
     "snapshot list": "[-n N] [-s N] [-p PAGE] | -a",
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
@@ -168,6 +169,7 @@ def command_help(name: str) -> str:
         )
     example = {
         "server logs": "-n 5 -p 2",
+        "snapshot create": "--name 第一次 登月",
         "snapshot list": "-p 2",
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
@@ -216,6 +218,14 @@ def parse_command(
         return help_text(group)
     if words == ["help"]:
         return command_help(name)
+    if name == "snapshot create" and words:
+        flags = ("-n", "--name")
+        if words[0] not in flags or any(word in flags for word in words[1:]):
+            return command_help(name)
+        label = " ".join(words[1:])
+        if not 1 <= len(label) <= 80:
+            return command_help(name)
+        return command, {"display_name": label}
     if name in ("snapshot list", "server logs"):
         if name == "snapshot list" and words in (["-a"], ["--all"]):
             return command, None
