@@ -13,14 +13,16 @@ class Command:
     argument: str = ""
 
 
+SNAPSHOT_STATUS = Command("gtnh.snapshot.status", "snapshot/status")
+
 COMMANDS = {
     "rcon list": Command("gtnh.players", "rcon/list"),
     "rcon whitelist list": Command("gtnh.whitelist.read", "rcon/whitelist"),
     "rcon whitelist add": Command(
-        "gtnh.whitelist.write", "rcon/whitelist/add", "POST", "player_name"
+        "gtnh.whitelist.add", "rcon/whitelist/add", "POST", "player_name"
     ),
     "rcon whitelist remove": Command(
-        "gtnh.whitelist.write", "rcon/whitelist/remove", "POST", "player_name"
+        "gtnh.whitelist.remove", "rcon/whitelist/remove", "POST", "player_name"
     ),
     "server logs": Command("gtnh.server.logs", "server/logs"),
     "server status": Command("gtnh.server.status", "server/status"),
@@ -28,20 +30,20 @@ COMMANDS = {
     "server stop": Command("gtnh.server.stop", "server/stop", "POST"),
     "server cleanup": Command("gtnh.server.cleanup", "server/cleanup", "POST"),
     "server restart": Command("gtnh.server.restart", "server/restart", "POST"),
-    "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
-    "snapshot count": Command("gtnh.snapshot.read", "snapshot/count"),
+    "snapshot list": Command("gtnh.snapshot.list", "snapshot/list"),
+    "snapshot count": Command("gtnh.snapshot.count", "snapshot/count"),
     "snapshot inspect": Command(
-        "gtnh.snapshot.read", "snapshot/inspect", argument="snapshot_id"
+        "gtnh.snapshot.inspect", "snapshot/inspect", argument="snapshot_id"
     ),
     "snapshot create": Command("gtnh.snapshot.create", "snapshot/create", "POST"),
     "snapshot restore": Command(
         "gtnh.snapshot.restore", "snapshot/restore", "POST", "snapshot_id"
     ),
     "snapshot update": Command(
-        "gtnh.snapshot.rename", "snapshot/metadata", "POST", "snapshot_id"
+        "gtnh.snapshot.update", "snapshot/metadata", "POST", "snapshot_id"
     ),
     "snapshot rename": Command(
-        "gtnh.snapshot.rename", "snapshot/metadata", "POST", "snapshot_id"
+        "gtnh.snapshot.update", "snapshot/metadata", "POST", "snapshot_id"
     ),
     "snapshot remove": Command(
         "gtnh.snapshot.delete", "snapshot/delete", "POST", "snapshot_id"
@@ -323,7 +325,7 @@ def parse_command(
     if name == "snapshot inspect" and (
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):
-        return command, None
+        return SNAPSHOT_STATUS, None
     if command.argument == "snapshot_id":
         ids = words[:1] if name == "snapshot rename" else words
         if any(not re.fullmatch(r"[0-9A-Fa-f-]+", value) for value in ids):

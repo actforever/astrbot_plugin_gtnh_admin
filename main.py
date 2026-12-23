@@ -1,16 +1,20 @@
 """redstinger 的 AstrBot HTTP 适配插件。"""
 
 import json
+import re
+from copy import copy
+from functools import wraps
 from typing import Any
 from uuid import uuid4
 
 import aiohttp
 from astrbot.api import AstrBotConfig
 from astrbot.api.event import AstrMessageEvent, filter
+from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
 
-from .commands import ALIASES, parse_command
-from .policy import allowed, migrate_access
+from .commands import ALIASES, COMMANDS, SNAPSHOT_STATUS, parse_command
+from .policy import allowed, migrate_access, semantic_enabled
 from .protocol import (
     RedstingerError,
     format_reply,
@@ -22,6 +26,70 @@ from .protocol import (
     resolve_record,
 )
 
+TOOLS = {}
+
+
+def _tool(name, command):
+    """绑定固定操作；模型只能提供业务参数，不能指定权限、用户或请求路径。"""
+    TOOLS[name] = command
+
+    def register(parameters):
+        @wraps(parameters)
+        async def run(self, event, *args, **kwargs):
+            if not semantic_enabled(self.config.get("semantic"), command.capability):
+                yield event.plain_result("该操作未开启语义触发")
+                return
+            try:
+                params = parameters(self, event, *args, **kwargs)
+            except (TypeError, ValueError):
+                yield event.plain_result("工具参数无效")
+                return
+            yield event.plain_result(await self._invoke(event, command, params))
+
+        return filter.llm_tool(name=name)(run)
+
+    return register
+
+
+def _page(operation, lines, skip, page):
+    if not all(type(n) is int for n in (lines, skip, page)):
+        raise ValueError
+    result = parse_command(f"rs {operation} -n {lines} -s {skip} -p {page}")
+    if isinstance(result, str):
+        raise TypeError
+    return result[1]
+
+
+def _metadata(name, tags, description):
+    data = {}
+    if name is not None:
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
+            raise ValueError
+        data["display_name"] = name.strip()
+    if tags is not None:
+        if not isinstance(tags, str):
+            raise ValueError
+        data["tags"] = [tag.strip() for tag in tags.split(",")] if tags else []
+        if "" in data["tags"]:
+            raise ValueError
+    if description is not None:
+        if not isinstance(description, str) or len(description) > 500:
+            raise ValueError
+        data["description"] = description
+    return data
+
+
+def _target(value):
+    if not isinstance(value, str):
+        raise TypeError
+    return {"snapshot_id": value}
+
+
+def _player(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,16}", value):
+        raise ValueError
+    return {"player_name": value}
+
 
 class RedstingerPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
@@ -31,7 +99,8 @@ class RedstingerPlugin(Star):
             config.save_config()
 
     def _sender_id(self, event: AstrMessageEvent) -> str:
-        return str(event.get_sender_id())
+        sender = event.get_sender_id()
+        return "" if sender is None else str(sender).strip()
 
     def _can_use(self, event: AstrMessageEvent, capability: str) -> bool:
         access = self.config.get("access", {})
@@ -73,25 +142,25 @@ class RedstingerPlugin(Star):
 
         return parse_response(response.status, payload)
 
-    async def _inspect(self, params):
-        if not params:
-            latest = await self._request("/api/v1/gtnh/snapshot/status")
-            return inspect_task(latest["data"])
-        prefix = id_prefix(params["snapshot_id"])
-        listing = await self._request("/api/v1/gtnh/snapshot/list")
-        record = resolve_record(listing, prefix)
-        return inspect_snapshot(record)
+    @filter.on_llm_request()
+    async def filter_tools(self, event: AstrMessageEvent, req: ProviderRequest):
+        """只过滤本次请求的工具集，保持其他用户及第三方工具不变。"""
+        if req.func_tool is None:
+            return
+        tools = copy(req.func_tool)
+        tools.tools = list(req.func_tool.tools)
+        for name, command in TOOLS.items():
+            if not semantic_enabled(
+                self.config.get("semantic"), command.capability
+            ) or not self._can_use(event, command.capability):
+                tools.remove_tool(name)
+        req.func_tool = tools
 
-    async def _invoke(
-        self,
-        event: AstrMessageEvent,
-        capability: str,
-        path: str,
-        *,
-        method: str = "GET",
-        params: dict[str, str | list[str]] | None = None,
-        body: dict[str, Any] | None = None,
-    ) -> str:
+    async def _invoke(self, event, command, params=None):
+        capability = command.capability
+        path = f"/api/v1/gtnh/{command.path}"
+        method = command.method
+        body = None
         if not self._can_use(event, capability):
             return f"无权使用能力：{capability}"
         try:
@@ -112,8 +181,13 @@ class RedstingerPlugin(Star):
             if path == "/api/v1/gtnh/snapshot/count":
                 listing = await self._request("/api/v1/gtnh/snapshot/list")
                 return format_reply(listing, snapshot_count=True)
+            if path == "/api/v1/gtnh/snapshot/status":
+                latest = await self._request(path)
+                return inspect_task(latest["data"])
             if path == "/api/v1/gtnh/snapshot/inspect":
-                return await self._inspect(params)
+                prefix = id_prefix(params["snapshot_id"])
+                listing = await self._request("/api/v1/gtnh/snapshot/list")
+                return inspect_snapshot(resolve_record(listing, prefix))
             if path == "/api/v1/gtnh/snapshot/delete" and params:
                 ids = params["snapshot_id"]
                 prefixes = [
@@ -153,57 +227,142 @@ class RedstingerPlugin(Star):
             yield event.plain_result(result)
             return
         command, params = result
-        yield event.plain_result(
-            await self._invoke(
-                event,
-                command.capability,
-                f"/api/v1/gtnh/{command.path}",
-                method=command.method,
-                params=params,
-            )
-        )
+        yield event.plain_result(await self._invoke(event, command, params))
 
-    @filter.llm_tool(name="redstinger_status")
-    async def status_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 服务当前的启动、运行、停止或恢复阶段，不检测 RCON 连接。"""
-        yield event.plain_result(
-            await self._invoke(
-                event, "gtnh.server.status", "/api/v1/gtnh/server/status"
-            )
-        )
+    @_tool("redstinger_status", COMMANDS["server status"])
+    def status_tool(self, event: AstrMessageEvent):
+        """查询 GTNH 服务的启动、运行、停止或恢复阶段。"""
 
-    @filter.llm_tool(name="redstinger_players")
-    async def players_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 当前在线玩家、人数和服务器人数上限。"""
-        yield event.plain_result(
-            await self._invoke(event, "gtnh.players", "/api/v1/gtnh/rcon/list")
-        )
+    @_tool("redstinger_logs", COMMANDS["server logs"])
+    def logs_tool(self, event: AstrMessageEvent, lines=10, skip=0, page=1):
+        """查询 GTNH 最近日志，默认 10 行，最多 100 行。
 
-    @filter.llm_tool(name="redstinger_whitelist")
-    async def whitelist_tool(self, event: AstrMessageEvent):
+        Args:
+            lines(number): 每页正整数行数。
+            skip(number): 跳过最新几条，默认 0。
+            page(number): 页码，从 1 开始。
+        """
+        return _page("server logs", lines, skip, page)
+
+    @_tool("redstinger_server_start", COMMANDS["server start"])
+    def server_start_tool(self, event: AstrMessageEvent):
+        """仅在用户明确要求时启动 GTNH 服务。"""
+
+    @_tool("redstinger_server_stop", COMMANDS["server stop"])
+    def server_stop_tool(self, event: AstrMessageEvent):
+        """仅在用户明确要求时停止 GTNH 服务。"""
+
+    @_tool("redstinger_server_restart", COMMANDS["server restart"])
+    def server_restart_tool(self, event: AstrMessageEvent):
+        """仅在用户明确要求时重启 GTNH 服务。"""
+
+    @_tool("redstinger_server_cleanup", COMMANDS["server cleanup"])
+    def server_cleanup_tool(self, event: AstrMessageEvent):
+        """仅在用户明确要求时清理已停止的 GTNH 服务资源，未挂载数据和日志可能丢失。"""
+
+    @_tool("redstinger_players", COMMANDS["rcon list"])
+    def players_tool(self, event: AstrMessageEvent):
+        """查询 GTNH 在线玩家、人数和人数上限。"""
+
+    @_tool("redstinger_whitelist", COMMANDS["rcon whitelist list"])
+    def whitelist_tool(self, event: AstrMessageEvent):
         """查询 GTNH 白名单成员。"""
-        yield event.plain_result(
-            await self._invoke(
-                event, "gtnh.whitelist.read", "/api/v1/gtnh/rcon/whitelist"
-            )
-        )
 
-    @filter.llm_tool(name="redstinger_snapshots")
-    async def snapshots_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 可用快照及其短 ID、显示名称、大小（GB）和创建时间。"""
-        yield event.plain_result(
-            await self._invoke(
-                event, "gtnh.snapshot.read", "/api/v1/gtnh/snapshot/list"
-            )
-        )
+    @_tool("redstinger_whitelist_add", COMMANDS["rcon whitelist add"])
+    def whitelist_add_tool(self, event: AstrMessageEvent, player_name):
+        """按用户明确要求将玩家加入 GTNH 白名单。
 
-    @filter.llm_tool(name="redstinger_snapshot_status")
-    async def snapshot_status_tool(self, event: AstrMessageEvent):
+        Args:
+            player_name(string): 游戏玩家名，1 至 16 位英文字母、数字或下划线。
+        """
+        return _player(player_name)
+
+    @_tool("redstinger_whitelist_remove", COMMANDS["rcon whitelist remove"])
+    def whitelist_remove_tool(self, event: AstrMessageEvent, player_name):
+        """按用户明确要求将玩家移出 GTNH 白名单。
+
+        Args:
+            player_name(string): 游戏玩家名，1 至 16 位英文字母、数字或下划线。
+        """
+        return _player(player_name)
+
+    @_tool("redstinger_snapshots", COMMANDS["snapshot list"])
+    def snapshots_tool(self, event: AstrMessageEvent, lines=5, skip=0, page=1):
+        """列出 GTNH 可用快照，默认每页 5 条，按创建时间倒序。
+
+        Args:
+            lines(number): 每页正整数行数。
+            skip(number): 跳过最新几条，默认 0。
+            page(number): 页码，从 1 开始。
+        """
+        return _page("snapshot list", lines, skip, page)
+
+    @_tool("redstinger_snapshot_count", COMMANDS["snapshot count"])
+    def snapshot_count_tool(self, event: AstrMessageEvent):
+        """查询 GTNH 可用快照数量。"""
+
+    @_tool("redstinger_snapshot_status", SNAPSHOT_STATUS)
+    def snapshot_status_tool(self, event: AstrMessageEvent):
         """查询 GTNH 最近一次恢复任务的状态。"""
-        yield event.plain_result(
-            await self._invoke(
-                event,
-                "gtnh.snapshot.read",
-                "/api/v1/gtnh/snapshot/status",
-            )
-        )
+
+    @_tool("redstinger_snapshot_inspect", COMMANDS["snapshot inspect"])
+    def snapshot_inspect_tool(self, event: AstrMessageEvent, snapshot_id):
+        """查询指定 GTNH 快照的详情、标签、描述及来源。
+
+        Args:
+            snapshot_id(string): 用户指定的快照 UUID 或至少 4 位的唯一 ID 前缀。
+        """
+        return _target(snapshot_id)
+
+    @_tool("redstinger_snapshot_create", COMMANDS["snapshot create"])
+    def snapshot_create_tool(
+        self, event: AstrMessageEvent, name=None, tags=None, description=None
+    ):
+        """按明确请求创建 GTNH 快照。提交后需要等待备份完成。
+
+        Args:
+            name(string): 可选显示名称，最多 80 字符。
+            tags(string): 可选，逗号分隔的完整标签列表，空字符串清空。
+            description(string): 可选描述，最多 500 字符，空字符串清空。
+        """
+        return _metadata(name, tags, description) or None
+
+    @_tool("redstinger_snapshot_update", COMMANDS["snapshot update"])
+    def snapshot_update_tool(
+        self,
+        event: AstrMessageEvent,
+        snapshot_id,
+        name=None,
+        tags=None,
+        description=None,
+    ):
+        """更新或重命名指定 GTNH 快照。仅传用户要求修改的字段。
+
+        Args:
+            snapshot_id(string): 用户指定的快照 UUID 或至少 4 位的唯一 ID 前缀。
+            name(string): 可选显示名称，最多 80 字符。
+            tags(string): 可选，逗号分隔的完整标签列表，空字符串清空。
+            description(string): 可选描述，最多 500 字符，空字符串清空。
+        """
+        data = _metadata(name, tags, description)
+        if not data:
+            raise ValueError
+        return {**_target(snapshot_id), **data}
+
+    @_tool("redstinger_snapshot_restore", COMMANDS["snapshot restore"])
+    def snapshot_restore_tool(self, event: AstrMessageEvent, snapshot_id):
+        """仅在用户明确指定目标并要求恢复时回档 GTNH 服务，可能导致停服。
+
+        Args:
+            snapshot_id(string): 用户指定的快照 UUID 或至少 4 位的唯一 ID 前缀。
+        """
+        return _target(snapshot_id)
+
+    @_tool("redstinger_snapshot_delete", COMMANDS["snapshot remove"])
+    def snapshot_delete_tool(self, event: AstrMessageEvent, snapshot_id):
+        """仅在用户明确指定目标并要求删除时永久删除 GTNH 快照，无法撤销。
+
+        Args:
+            snapshot_id(string): 用户指定的快照 UUID 或至少 4 位的唯一 ID 前缀。
+        """
+        return _target(snapshot_id)

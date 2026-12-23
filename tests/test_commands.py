@@ -1,6 +1,6 @@
 import unittest
 
-from commands import ALIASES, COMMANDS, parse_command
+from commands import ALIASES, COMMANDS, SNAPSHOT_STATUS, parse_command
 from policy import CAPABILITIES
 
 
@@ -100,7 +100,8 @@ class CommandTests(unittest.TestCase):
         ):
             self.assertIn(label, overview)
         self.assertEqual(
-            {cmd.capability for cmd in COMMANDS.values()}, set(CAPABILITIES)
+            {cmd.capability for cmd in (*COMMANDS.values(), SNAPSHOT_STATUS)},
+            set(CAPABILITIES),
         )
         for group in ("snapshot", "server", "rcon", "rcon whitelist"):
             help_text = parse_command(f"rs {group} help")
@@ -172,13 +173,13 @@ class CommandTests(unittest.TestCase):
             (
                 "whitelist add Steve",
                 "rcon/whitelist/add",
-                "whitelist.write",
+                "whitelist.add",
                 {"player_name": "Steve"},
             ),
             (
                 "rcon whitelist remove Alex",
                 "rcon/whitelist/remove",
-                "whitelist.write",
+                "whitelist.remove",
                 {"player_name": "Alex"},
             ),
         ]:
@@ -394,12 +395,10 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
             )
-        self.assertEqual(
-            parse_command("rs snapshot inspect"), (COMMANDS["snapshot inspect"], None)
-        )
+        self.assertEqual(parse_command("rs snapshot inspect"), (SNAPSHOT_STATUS, None))
         self.assertEqual(
             parse_command("rs snapshot inspect latest"),
-            (COMMANDS["snapshot inspect"], None),
+            (SNAPSHOT_STATUS, None),
         )
 
     def test_invalid_input_never_dispatches(self):

@@ -58,12 +58,18 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | 服务控制 | `gtnh.server.cleanup` | 清理已停止服务的资源 |
 | 玩家与白名单 | `gtnh.players` | 查询在线玩家 |
 | 玩家与白名单 | `gtnh.whitelist.read` | 查询白名单 |
-| 玩家与白名单 | `gtnh.whitelist.write` | 增删白名单 |
-| 快照管理 | `gtnh.snapshot.read` | 查询快照 |
+| 玩家与白名单 | `gtnh.whitelist.add` | 添加白名单 |
+| 玩家与白名单 | `gtnh.whitelist.remove` | 移除白名单 |
+| 快照管理 | `gtnh.snapshot.list` | 查询快照列表 |
+| 快照管理 | `gtnh.snapshot.inspect` | 查询指定快照详情 |
+| 快照管理 | `gtnh.snapshot.count` | 查询可用快照数量 |
+| 快照管理 | `gtnh.snapshot.status` | 查询最近恢复任务（inspect 不带 ID 或传 latest） |
 | 快照管理 | `gtnh.snapshot.create` | 创建快照 |
 | 快照管理 | `gtnh.snapshot.restore` | 恢复快照 |
-| 快照管理 | `gtnh.snapshot.rename` | 更新快照名称、标签和描述 |
+| 快照管理 | `gtnh.snapshot.update` | 更新快照名称、标签和描述 |
 | 快照管理 | `gtnh.snapshot.delete` | 删除快照 |
+
+0.1.25 首次加载会自动迁移旧规则，白名单和黑名单都保留原有效范围。`gtnh.whitelist.write` 拆为添加和移除，`gtnh.snapshot.read` 拆为列表、详情、数量和恢复状态。`gtnh.snapshot.rename` 迁移为 `gtnh.snapshot.update`，重命名和更新其他元数据沿用同一权限。升级后可分别取消勾选。
 
 ## 指令
 
@@ -142,7 +148,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs snapshot inspect 52073e69
 ```
 
-`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.rename` 权限。详情按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
+`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。详情按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
 
 查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
 
@@ -164,19 +170,23 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
 
-恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 rename。
+恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 update。
 
-## LLM 工具
+## 语义触发与 LLM 工具
 
-插件只向模型注册只读工具：
+在插件配置的「语义触发」中勾选允许模型调用的操作，再在「访问控制 → 用户权限规则」中配置对应用户的权限。两处选项一一对应，显式命令只校验用户权限。插件按当前消息发送者过滤本轮模型工具，并在实际调用时再次校验。只会移除工具，不会强制开启 AstrBot 已禁用的工具。模型需支持工具调用。
 
-- `redstinger_status`
-- `redstinger_players`
-- `redstinger_whitelist`
-- `redstinger_snapshots`
-- `redstinger_snapshot_status`
+默认开启服务状态、在线玩家、白名单查询、快照列表、详情、数量及最近恢复状态。日志和全部写操作默认关闭。缺少语义配置时拒绝语义调用。黑名单模式下未禁止的用户默认有执行权限。打开写操作后，模型可直接执行，无额外确认步骤，请特别谨慎授权清理、恢复和删除。
 
-写入接口不会作为 LLM 工具自动调用。权限通过后仍需由用户发送显式指令。
+例如，只勾选语义「添加白名单」并在白名单模式授予指定用户 `gtnh.whitelist.add`，该用户可说“把 Steve 加入白名单”。移除白名单必须单独授权。已获执行权限但未开放语义操作的用户仍可使用显式命令。
+
+| 分组 | 工具（均以 `redstinger_` 开头） |
+| --- | --- |
+| 服务控制 | `status`、`logs`、`server_start`、`server_stop`、`server_restart`、`server_cleanup` |
+| 玩家与白名单 | `players`、`whitelist`、`whitelist_add`、`whitelist_remove` |
+| 快照管理 | `snapshots`、`snapshot_inspect`、`snapshot_count`、`snapshot_status`、`snapshot_create`、`snapshot_restore`、`snapshot_update`、`snapshot_delete` |
+
+列表与日志支持 `lines`、`skip`、`page`，默认分别为 5 和 10 行。创建和更新支持 `name`、`tags`（逗号分隔）、`description`。快照详情、更新、恢复和删除需要提供唯一 ID 前缀或 UUID。语义删除一次处理一个快照。
 
 ## 行为约定
 

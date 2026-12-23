@@ -86,12 +86,14 @@
                 "options": [
                   "gtnh.players",
                   "gtnh.whitelist.read",
-                  "gtnh.whitelist.write"
+                  "gtnh.whitelist.add",
+                  "gtnh.whitelist.remove"
                 ],
                 "labels": [
                   "查询在线玩家",
                   "查询白名单",
-                  "增删白名单"
+                  "添加白名单",
+                  "移除白名单"
                 ]
               },
               "snapshot": {
@@ -100,14 +102,20 @@
                 "default": [],
                 "render_type": "checkbox",
                 "options": [
-                  "gtnh.snapshot.read",
+                  "gtnh.snapshot.list",
+                  "gtnh.snapshot.inspect",
+                  "gtnh.snapshot.count",
+                  "gtnh.snapshot.status",
                   "gtnh.snapshot.create",
                   "gtnh.snapshot.restore",
-                  "gtnh.snapshot.rename",
+                  "gtnh.snapshot.update",
                   "gtnh.snapshot.delete"
                 ],
                 "labels": [
-                  "查询快照",
+                  "查询快照列表",
+                  "查询快照详情",
+                  "查询可用快照数量",
+                  "查询恢复任务状态",
                   "创建快照",
                   "恢复快照",
                   "修改快照名称、标签和描述",
@@ -117,6 +125,89 @@
             }
           }
         }
+      }
+    }
+  },
+  "semantic": {
+    "type": "object",
+    "description": "语义触发",
+    "hint": "勾选后仍需通过用户权限校验。默认仅开放常规查询。请谨慎开启写操作，尤其是恢复、删除和清理。",
+    "items": {
+      "server": {
+        "type": "list",
+        "description": "服务控制",
+        "default": [
+          "gtnh.server.status"
+        ],
+        "render_type": "checkbox",
+        "options": [
+          "gtnh.server.status",
+          "gtnh.server.logs",
+          "gtnh.server.start",
+          "gtnh.server.stop",
+          "gtnh.server.restart",
+          "gtnh.server.cleanup"
+        ],
+        "labels": [
+          "查询服务状态",
+          "查询服务日志",
+          "启动服务",
+          "停止服务",
+          "重启服务",
+          "清理已停止服务的资源"
+        ]
+      },
+      "rcon": {
+        "type": "list",
+        "description": "玩家与白名单",
+        "default": [
+          "gtnh.players",
+          "gtnh.whitelist.read"
+        ],
+        "render_type": "checkbox",
+        "options": [
+          "gtnh.players",
+          "gtnh.whitelist.read",
+          "gtnh.whitelist.add",
+          "gtnh.whitelist.remove"
+        ],
+        "labels": [
+          "查询在线玩家",
+          "查询白名单",
+          "添加白名单",
+          "移除白名单"
+        ]
+      },
+      "snapshot": {
+        "type": "list",
+        "description": "快照管理",
+        "default": [
+          "gtnh.snapshot.list",
+          "gtnh.snapshot.inspect",
+          "gtnh.snapshot.count",
+          "gtnh.snapshot.status"
+        ],
+        "render_type": "checkbox",
+        "options": [
+          "gtnh.snapshot.list",
+          "gtnh.snapshot.inspect",
+          "gtnh.snapshot.count",
+          "gtnh.snapshot.status",
+          "gtnh.snapshot.create",
+          "gtnh.snapshot.restore",
+          "gtnh.snapshot.update",
+          "gtnh.snapshot.delete"
+        ],
+        "labels": [
+          "查询快照列表",
+          "查询快照详情",
+          "查询可用快照数量",
+          "查询恢复任务状态",
+          "创建快照",
+          "恢复快照",
+          "修改快照名称、标签和描述",
+          "删除快照"
+        ]
       }
     }
   }

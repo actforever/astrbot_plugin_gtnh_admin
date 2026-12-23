@@ -61,8 +61,12 @@ def test_checkbox_groups():
         (Path(__file__).parents[1] / "_conf_schema.json").read_text(encoding="utf-8")
     )
     items = schema["access"]["items"]["rules"]["templates"]["user_access"]["items"]
+    semantic = schema["semantic"]["items"]
+    for key in CAPABILITY_GROUPS:
+        for prop in ("options", "labels", "render_type"):
+            assert semantic[key][prop] == items[key][prop]
     assert "capabilities" not in items
-    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 14
+    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 18
     for key, options in CAPABILITY_GROUPS.items():
         assert items[key]["render_type"] == "checkbox"
         assert tuple(items[key]["options"]) == options
@@ -73,7 +77,10 @@ def test_checkbox_groups():
         == "查询服务日志"
     )
     assert items["snapshot"]["labels"] == [
-        "查询快照",
+        "查询快照列表",
+        "查询快照详情",
+        "查询可用快照数量",
+        "查询恢复任务状态",
         "创建快照",
         "恢复快照",
         "修改快照名称、标签和描述",
@@ -109,10 +116,13 @@ def test_grouped_rules_can_revoke_old_selections():
     rules = [rule]
     migrate_access({"rules": rules})
     assert rule["server"] == ["gtnh.server.status"]
-    assert rule["snapshot"] == ["gtnh.snapshot.read", "gtnh.snapshot.delete"]
+    assert rule["snapshot"] == [
+        *CAPABILITY_GROUPS["snapshot"][:4],
+        "gtnh.snapshot.delete",
+    ]
     rule["snapshot"].remove("gtnh.snapshot.delete")
     assert not allowed("whitelist", rules, "1", "gtnh.snapshot.delete")
-    assert allowed("whitelist", rules, "1", "gtnh.snapshot.read")
+    assert allowed("whitelist", rules, "1", "gtnh.snapshot.list")
 
 
 def test_server_permissions_migrate_without_changing_access():
@@ -131,3 +141,28 @@ def test_server_permissions_migrate_without_changing_access():
                     assert allowed(mode, [rule], "1", f"gtnh.server.{action}") == (
                         selected if mode == "whitelist" else not selected
                     )
+
+
+def test_already_grouped_permissions_split_and_can_be_revoked_individually():
+    for mode in ("whitelist", "blacklist"):
+        rule = {
+            "user_ids": ["1"],
+            "rcon": ["gtnh.whitelist.write"],
+            "snapshot": ["gtnh.snapshot.read", "gtnh.snapshot.rename"],
+        }
+        access = {"rules": [rule], "mode": mode}
+        assert migrate_access(access)
+        assert not migrate_access(access)
+        assert rule["rcon"] == ["gtnh.whitelist.add", "gtnh.whitelist.remove"]
+        assert rule["snapshot"] == [
+            *CAPABILITY_GROUPS["snapshot"][:4],
+            "gtnh.snapshot.update",
+        ]
+        rule["rcon"].remove("gtnh.whitelist.remove")
+        rule["snapshot"].remove("gtnh.snapshot.inspect")
+        for capability in CAPABILITIES:
+            selected = capability in rule["rcon"] + rule["snapshot"]
+            assert allowed(mode, [rule], "1", capability) == (
+                selected if mode == "whitelist" else not selected
+            )
+        assert not allowed(mode, [rule], "1", "gtnh.unknown")
