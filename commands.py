@@ -89,7 +89,7 @@ DESCRIPTIONS = {
     "snapshot list": "默认列出最近 5 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot count": "查询可用快照总数",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
-    "snapshot create": "创建快照，可用 `-n` 或 `--name` 指定显示名称，最多 80 个字符，可重名、含空格",
+    "snapshot create": "创建快照",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
     "snapshot update": "更新快照的显示名称、标签或描述",
     "snapshot rename": "修改快照显示名称，等同于 snapshot update ID -n NAME",
@@ -182,7 +182,7 @@ def command_help(name: str) -> str:
         )
     example = {
         "server logs": "-n 5 -p 2",
-        "snapshot create": '--name 开荒 --tags "主线,纪念"',
+        "snapshot create": '--name my_backup --tags "tag1,tag2"',
         "snapshot update": '52073e69 -d "第一次登月" --tags "月球,主线"',
         "snapshot list": "-p 2",
         "snapshot inspect": "52073e69",

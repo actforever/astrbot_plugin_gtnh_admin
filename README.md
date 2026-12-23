@@ -137,7 +137,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 创建和更新都支持 `-n/--name`、`--tags` 和 `-d/--description`，选项顺序不限。描述最多 500 个字符。标签用逗号分隔，自动去重。更新至少提供一项，未指定的字段保持不变，指定标签会替换整组。`--tags ""` 清空标签，`-d ""` 清空描述。
 
 ```text
-/rs snapshot create -n 开荒 --tags "主线,纪念" -d "第一次登月"
+/rs snapshot create --name my_backup --tags "tag1,tag2"
 /rs snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
 /rs snapshot inspect 52073e69
 ```
