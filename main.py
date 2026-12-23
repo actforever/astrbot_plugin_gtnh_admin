@@ -128,13 +128,12 @@ class RedstingerPlugin(Star):
                 item = resolve_record(listing, prefix)
                 if item.get("status") != "ready":
                     raise RedstingerError("该快照暂不可用")
-                if "display_name" in params:
-                    body = {
-                        "snapshot_id": item["id"],
-                        "display_name": params["display_name"],
-                    }
+                if path == "/api/v1/gtnh/snapshot/metadata":
+                    body = {**params, "snapshot_id": item["id"]}
                     await self._request(path, method=method, body=body)
-                    return "已重命名快照"
+                    if set(params) == {"snapshot_id", "display_name"}:
+                        return "已重命名快照"
+                    return "已更新快照"
                 params = {"snapshot_id": item["id"]}
             return format_reply(
                 await self._request(path, method=method, params=params, body=body)

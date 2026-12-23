@@ -1,6 +1,7 @@
 """解析 rs 指令，只允许固定的后端操作。"""
 
 import re
+import shlex
 from dataclasses import dataclass
 
 
@@ -36,6 +37,9 @@ COMMANDS = {
     "snapshot restore": Command(
         "gtnh.snapshot.restore", "snapshot/restore", "POST", "snapshot_id"
     ),
+    "snapshot update": Command(
+        "gtnh.snapshot.rename", "snapshot/metadata", "POST", "snapshot_id"
+    ),
     "snapshot rename": Command(
         "gtnh.snapshot.rename", "snapshot/metadata", "POST", "snapshot_id"
     ),
@@ -56,6 +60,7 @@ _COMMAND_NAMES = {
     *GROUPS,
     *COMMANDS,
     "snapshots",
+    "update",
     "snapshot ls",
     "snapshot rm",
     "rcon whitelist",
@@ -86,12 +91,14 @@ DESCRIPTIONS = {
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
     "snapshot create": "创建快照，可用 `-n` 或 `--name` 指定显示名称，最多 80 个字符，可重名、含空格",
     "snapshot restore": "恢复指定快照，自动保存当前进度",
-    "snapshot rename": "修改快照显示名称",
+    "snapshot update": "更新快照的显示名称、标签或描述",
+    "snapshot rename": "修改快照显示名称，等同于 snapshot update ID -n NAME",
     "snapshot remove": "永久删除一个或多个快照，别名 `rs snapshot rm`",
 }
 
 ARGUMENTS = {
-    "snapshot create": "[-n NAME]",
+    "snapshot create": "[-n NAME] [--tags TAG1,TAG2] [-d DESC]",
+    "snapshot update": "SNAPSHOT_ID [-n NAME] [--tags TAG1,TAG2] [-d DESC]",
     "server logs": "[-n N] [-s N] [-p PAGE]",
     "snapshot list": "[-n N] [-s N] [-p PAGE] | -a",
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
@@ -154,6 +161,12 @@ def help_text(group: str = "") -> str:
 
 def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `rs {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
+    if name in ("snapshot create", "snapshot update"):
+        text += (
+            "\n\n- `-n`、`--name`：显示名称，最多 80 字符"
+            '\n- `--tags "TAG1,TAG2"`：用逗号分隔，替换全部标签'
+            "\n- `-d`、`--description`：描述，最多 500 字符"
+        )
     if name == "snapshot list":
         text += (
             "\n\n选项：\n\n- `-n N`、`--lines N`：每页条数，默认 5"
@@ -169,7 +182,8 @@ def command_help(name: str) -> str:
         )
     example = {
         "server logs": "-n 5 -p 2",
-        "snapshot create": "--name helloqqa",
+        "snapshot create": '--name 开荒 --tags "主线,纪念"',
+        "snapshot update": '52073e69 -d "第一次登月" --tags "月球,主线"',
         "snapshot list": "-p 2",
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
@@ -183,6 +197,45 @@ def command_help(name: str) -> str:
     return text
 
 
+def _metadata(words):
+    flags = {
+        "-n": "display_name",
+        "--name": "display_name",
+        "-d": "description",
+        "--description": "description",
+        "--tags": "tags",
+    }
+    tokens = shlex.split(" ".join(words))
+    result = {}
+    i = 0
+    while i < len(tokens):
+        key = flags.get(tokens[i])
+        if not key or key in result:
+            raise ValueError
+        i += 1
+        start = i
+        while i < len(tokens) and not tokens[i].startswith("-"):
+            i += 1
+        if start == i:
+            raise ValueError
+        value = " ".join(tokens[start:i]).strip()
+        if key == "tags":
+            tags = [tag.strip() for tag in value.split(",")] if value else []
+            if "" in tags:
+                raise ValueError
+            result[key] = tags
+        elif (
+            key == "display_name"
+            and not 1 <= len(value) <= 80
+            or key == "description"
+            and len(value) > 500
+        ):
+            raise ValueError
+        else:
+            result[key] = value
+    return result
+
+
 def parse_command(
     message: str,
 ) -> str | tuple[Command, dict[str, str | list[str]] | None]:
@@ -194,7 +247,9 @@ def parse_command(
     words = message.split()[1:]
     if not words or words == ["help"]:
         return help_text()
-    if words[0] == "snapshots":
+    if words[0] == "update":
+        words.insert(0, "snapshot")
+    elif words[0] == "snapshots":
         words[:1] = ["snapshot", "list"]
     elif words[:2] == ["snapshot", "ls"]:
         words[1] = "list"
@@ -218,14 +273,17 @@ def parse_command(
         return help_text(group)
     if words == ["help"]:
         return command_help(name)
-    if name == "snapshot create" and words:
-        flags = ("-n", "--name")
-        if words[0] not in flags or any(word in flags for word in words[1:]):
+    if name in ("snapshot create", "snapshot update"):
+        params = {}
+        if name == "snapshot update":
+            if len(words) < 2 or not re.fullmatch(r"[0-9A-Fa-f-]+", words[0]):
+                return command_help(name)
+            params["snapshot_id"] = words.pop(0)
+        try:
+            params.update(_metadata(words))
+        except ValueError:
             return command_help(name)
-        label = " ".join(words[1:])
-        if not 1 <= len(label) <= 80:
-            return command_help(name)
-        return command, {"display_name": label}
+        return command, params or None
     if name in ("snapshot list", "server logs"):
         if name == "snapshot list" and words in (["-a"], ["--all"]):
             return command, None

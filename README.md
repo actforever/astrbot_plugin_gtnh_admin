@@ -62,7 +62,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | 快照管理 | `gtnh.snapshot.read` | 查询快照 |
 | 快照管理 | `gtnh.snapshot.create` | 创建快照 |
 | 快照管理 | `gtnh.snapshot.restore` | 恢复快照 |
-| 快照管理 | `gtnh.snapshot.rename` | 重命名快照 |
+| 快照管理 | `gtnh.snapshot.rename` | 更新快照名称、标签和描述 |
 | 快照管理 | `gtnh.snapshot.delete` | 删除快照 |
 
 ## 指令
@@ -121,7 +121,8 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ### 快照
 
 ```text
-/rs snapshot create [-n NAME]
+/rs snapshot create [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
+/rs snapshot update SNAPSHOT_ID [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
 /rs snapshot list [-n N] [-s N] [-p PAGE] | -a
 /rs snapshot count
 /rs snapshot inspect [latest|SNAPSHOT_ID]
@@ -132,6 +133,16 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 ```
 
 `/rs snapshot create -n 开荒纪念` 或 `/rs_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格、可重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，收到对应完成日志并校验文件后绑定名称。省略名称时显示去掉 `.zip` 后的随机 ID。目录名称保持不变。同名快照请按创建时间和 ID 区分。
+
+创建和更新都支持 `-n/--name`、`--tags` 和 `-d/--description`，选项顺序不限。描述最多 500 个字符。标签用逗号分隔，自动去重。更新至少提供一项，未指定的字段保持不变，指定标签会替换整组。`--tags ""` 清空标签，`-d ""` 清空描述。
+
+```text
+/rs snapshot create -n 开荒 --tags "主线,纪念" -d "第一次登月"
+/rs snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
+/rs snapshot inspect 52073e69
+```
+
+`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.rename` 权限。详情按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
 
 查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
 

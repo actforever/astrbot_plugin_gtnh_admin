@@ -217,6 +217,42 @@ class CommandTests(unittest.TestCase):
         ):
             self.assertEqual(parse_command("rs snapshot create " + args), help_text)
 
+    def test_snapshot_metadata_options(self):
+        options = '--tags "TAG1, TAG2" -n 开荒 纪念 --description "首次 登月"'
+        fields = {
+            "tags": ["TAG1", "TAG2"],
+            "display_name": "开荒 纪念",
+            "description": "首次 登月",
+        }
+        self.assertEqual(
+            parse_command("/rs snapshot create " + options),
+            (COMMANDS["snapshot create"], fields),
+        )
+        cmd = COMMANDS["snapshot update"]
+        self.assertEqual(
+            parse_command("/rs_snapshot_update abcd " + options),
+            (cmd, {"snapshot_id": "abcd", **fields}),
+        )
+        self.assertEqual(
+            parse_command('rs snapshot update abcd -d "" --tags ""'),
+            (cmd, {"snapshot_id": "abcd", "description": "", "tags": []}),
+        )
+        self.assertEqual(
+            parse_command("rs snapshot update abcd --name 新 名"),
+            parse_command("rs snapshot rename abcd 新 名"),
+        )
+        help_text = parse_command("rs snapshot update help")
+        for args in (
+            "abcd",
+            "abcd -d",
+            "abcd --tags a,,b",
+            "abcd --bad hi",
+            "abcd -n A --name B",
+            'abcd -d "broken',
+            "abcd -d " + "a" * 501,
+        ):
+            self.assertEqual(parse_command("rs snapshot update " + args), help_text)
+
     def test_snapshot_filename_rejected(self):
         for name in ("restore", "inspect", "rm", "remove", "rename"):
             for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
@@ -228,6 +264,10 @@ class CommandTests(unittest.TestCase):
         self.assertIsInstance(parse_command("/rs_snapshot_rm abcd a.zip"), str)
 
     def test_snapshot_rename(self):
+        self.assertEqual(
+            parse_command("rs update abcd --name 开荒"),
+            parse_command("rs snapshot rename abcd 开荒"),
+        )
         _, params = parse_command("rs snapshot rename abcd World 1.zip")
         self.assertEqual(params["display_name"], "World 1.zip")
         self.assertIsInstance(parse_command("rs backup list"), str)

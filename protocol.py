@@ -115,21 +115,38 @@ def inspect_task(task):
     return "\n".join(lines)
 
 
+def _created_at(item):
+    created = datetime.fromisoformat(item["created_at"]).astimezone(
+        timezone(timedelta(hours=8))
+    )
+    return f"{created:%Y-%m-%d %H:%M:%S}"
+
+
 def inspect_snapshot(item):
-    source = (
-        "类型：恢复前目录快照"
-        if item.get("kind") == "directory"
-        else f"文件名：{item['filename']}"
+    fields = (
+        ("快照 ID", item["id"]),
+        ("显示名称", item.get("display_name") or item["filename"]),
+        ("创建时间", _created_at(item)),
+        ("文件名", item["filename"]),
+        ("标签", ", ".join(item.get("tags", [])) or "无"),
+        ("描述", item.get("description") or "无"),
+        ("大小", f"{item['size'] / 1_000_000_000:.4f} GB"),
+        ("状态", item["status"]),
+        (
+            "来源",
+            item.get(
+                "source", "checkpoint" if item.get("kind") == "directory" else "未知"
+            ),
+        ),
     )
-    return (
-        f"快照 ID：{item['id']}\n"
-        f"{source}\n"
-        f"显示名称：{item.get('display_name') or item['filename']}\n"
-        f"创建时间：{item['created_at']}\n"
-        f"大小：{item['size'] / 1_000_000_000:.4f} GB\n"
-        f"状态：{item['status']}\n"
-        f"描述：{item.get('description') or '无'}"
-    )
+    rows = []
+    for label, value in fields:
+        text = " ".join(value.splitlines())
+        fence = "`" * (1 + max(map(len, re.findall(r"`+", text)), default=0))
+        if text.startswith("`") or text.endswith("`"):
+            text = f" {text} "
+        rows.append(f"- {label}：{fence}{text}{fence}")
+    return "\n".join(rows)
 
 
 def format_reply(
@@ -181,12 +198,9 @@ def format_reply(
                 item["display_name"].replace("\\", "\\\\").replace("|", "\\|")
             )
             display_name = " ".join(display_name.splitlines())
-            created = datetime.fromisoformat(item["created_at"]).astimezone(
-                timezone(timedelta(hours=8))
-            )
             rows.append(
                 f"| {_short_id(item['id'], width)} | {display_name} | "
-                f"{created:%Y-%m-%d %H:%M:%S} | {item['size'] / 1_000_000_000:.4f} GB |"
+                f"{_created_at(item)} | {item['size'] / 1_000_000_000:.4f} GB |"
             )
         return "\n".join(
             [
