@@ -120,9 +120,9 @@ class ProtocolTests(unittest.TestCase):
         for value in ("5207", "52073E69", "52073e69-65", uid, uid.replace("-", "")):
             self.assertEqual(resolve_record(data, id_prefix(value)), item)
         details = inspect_snapshot(resolve_record(data, "5207"))
-        self.assertIn("- 创建时间：`2026-12-08 17:37:20`", details)
-        self.assertIn("- 标签：`无`", details)
-        self.assertIn("- 描述：`无`", details)
+        self.assertIn("| 创建时间 | 2026-12-08 17:37:20 |", details)
+        self.assertIn("| 标签 | 无 |", details)
+        self.assertIn("| 描述 | 无 |", details)
         self.assertEqual(
             inspect_snapshot(
                 dict(
@@ -133,19 +133,30 @@ class ProtocolTests(unittest.TestCase):
                     source="manual",
                 )
             ),
-            f"- 快照 ID：`{uid}`\n"
-            "- 显示名称：`开荒`\n"
-            "- 创建时间：`2026-12-08 17:37:20`\n"
-            "- 文件名：`a.zip`\n"
-            "- 标签：`A, B`\n"
-            "- 描述：`第一天`\n"
-            "- 大小：`0.0078 GB`\n"
-            "- 状态：`ready`\n"
-            "- 来源：`manual`",
+            "### 开荒\n\n"
+            "| 属性 | 内容 |\n"
+            "| --- | --- |\n"
+            "| 创建时间 | 2026-12-08 17:37:20 |\n"
+            "| 大小 | 0.0078 GB |\n"
+            "| 状态 | `ready` |\n"
+            "| 来源 | `manual` |\n"
+            "| 标签 | `A` `B` |\n"
+            "| 描述 | 第一天 |\n"
+            "| 文件名 | a.zip |\n\n"
+            f"**快照 ID**\n\n`{uid}`",
         )
-        escaped = inspect_snapshot(dict(item, description="`x`\n第二行"))
-        self.assertEqual(len(escaped.splitlines()), 9)
-        self.assertIn("`` `x` 第二行 ``", escaped)
+        escaped = inspect_snapshot(
+            dict(
+                item,
+                display_name="开荒\n第一天",
+                tags=["`x`", "A|B"],
+                description="a|b\n第二行",
+            )
+        )
+        self.assertEqual(len(escaped.splitlines()), 15)
+        self.assertTrue(escaped.startswith("### 开荒 第一天\n"))
+        self.assertIn(r"| 标签 | `` `x` `` `A\|B` |", escaped)
+        self.assertIn(r"| 描述 | a\|b 第二行 |", escaped)
         for value in ("", "a.zip", "abc", "5207-", "52-07", "xyz1", uid + "0"):
             with self.assertRaises(RedstingerError):
                 id_prefix(value)
@@ -171,9 +182,9 @@ class ProtocolTests(unittest.TestCase):
                 "status": "ready",
             }
         )
-        self.assertIn("- 来源：`checkpoint`", details)
+        self.assertIn("| 来源 | `checkpoint` |", details)
         self.assertIn("恢复前的进度", details)
-        self.assertIn("- 文件名：`before-abc`", details)
+        self.assertIn("| 文件名 | before-abc |", details)
 
     def test_inspect_restore_status(self):
         snapshot = {"id": "52073e69-6597-44e7-9c4c-19a3d3953262"}

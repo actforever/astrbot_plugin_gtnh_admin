@@ -148,7 +148,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs snapshot inspect 52073e69
 ```
 
-`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。详情按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
+`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。指定 ID 查询详情时，显示名称作为标题，属性以两列 Markdown 表格展示，完整快照 ID 单独列在表格下方。创建时间按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
 
 查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
 
