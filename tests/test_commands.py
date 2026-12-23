@@ -244,6 +244,32 @@ class CommandTests(unittest.TestCase):
                 parse_command("rs snapshot list help"),
             )
 
+    def test_server_logs(self):
+        cmd = COMMANDS["server logs"]
+        self.assertEqual(cmd.capability, "gtnh.server.logs")
+        self.assertEqual(
+            parse_command("/rs server logs"), (cmd, {"lines": "10", "skip": "0"})
+        )
+        for options in ("-n 5 -s 2 -p 2", "--page 2 --skip 2 --lines 5"):
+            self.assertEqual(
+                parse_command("/rs_server_logs " + options),
+                (cmd, {"lines": "5", "skip": "7"}),
+            )
+        for options in (
+            "-a",
+            "-n 0",
+            "-n 101",
+            "-s -1",
+            "-p 0",
+            "-p 1001",
+            "-s 1 --skip 2",
+            "-s 9991",
+        ):
+            self.assertEqual(
+                parse_command("rs server logs " + options),
+                parse_command("rs server logs help"),
+            )
+
     def test_list_options_and_help(self):
         cmd = COMMANDS["snapshot list"]
         usage = parse_command("rs snapshot list help")

@@ -45,6 +45,18 @@ class ProtocolTests(unittest.TestCase):
         with self.assertRaisesRegex(RedstingerError, "JSON 对象"):
             parse_response(200, [])
 
+    def test_log_fences_and_empty_page(self):
+        self.assertEqual(
+            format_reply({"data": {"lines": ["a", "  b"]}}), "```txt\na\n  b\n```"
+        )
+        self.assertEqual(
+            format_reply({"data": {"lines": ["```"]}}), "````txt\n```\n````"
+        )
+        self.assertEqual(
+            format_reply({"message": "超出查询范围", "data": {"lines": []}}),
+            "超出查询范围",
+        )
+
     def test_status_only_shows_message(self):
         data = {
             "state": "stopped",

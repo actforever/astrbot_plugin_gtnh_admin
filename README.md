@@ -50,6 +50,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 | 分组 | 能力 | 用途 |
 | --- | --- | --- |
+| 服务控制 | `gtnh.server.logs` | 查询服务日志 |
 | 服务控制 | `gtnh.server.status` | 查询服务状态 |
 | 服务控制 | `gtnh.server.start` | 启动服务 |
 | 服务控制 | `gtnh.server.stop` | 停止服务 |
@@ -101,10 +102,15 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ```text
 /rs server status
+/rs server logs [-n N] [-s N] [-p PAGE]
 /rs server start
 /rs server stop
 /rs server restart
 ```
+
+`/rs server logs`（或 `/rs_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/rs server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
+
+需要支持 `GET /api/v1/gtnh/server/logs` 的后端。仅查询最近 10000 行，日志文本超过 8 KiB 时保留末尾。日志可能包含玩家 IP 和聊天信息，请谨慎授予 `gtnh.server.logs`，黑名单模式默认允许未禁止的用户查询。
 
 ### 快照
 

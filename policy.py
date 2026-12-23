@@ -6,6 +6,7 @@ from typing import Any
 CAPABILITY_GROUPS = {
     "server": (
         "gtnh.server.status",
+        "gtnh.server.logs",
         "gtnh.server.start",
         "gtnh.server.stop",
         "gtnh.server.restart",

@@ -144,6 +144,17 @@ def format_reply(
     data = payload.get("data")
     if not isinstance(data, dict):
         return message
+    if "lines" in data:
+        lines = data["lines"]
+        if not isinstance(lines, list) or not all(
+            isinstance(line, str) for line in lines
+        ):
+            raise RedstingerError("日志格式异常")
+        if not lines:
+            return message
+        text = "\n".join(lines)
+        fence = "`" * max(3, 1 + max(map(len, re.findall(r"`+", text)), default=0))
+        return f"{fence}txt\n{text}\n{fence}"
     if "players" in data:
         names = "、".join(data["players"])
         suffix = f"：{names}" if names else ""

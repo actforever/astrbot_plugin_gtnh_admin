@@ -10,6 +10,7 @@ class PolicyTests(unittest.TestCase):
         rules = [{"user_ids": ["1"], "capabilities": ["gtnh.server.status"]}]
 
         self.assertTrue(allowed("whitelist", rules, "1", "gtnh.server.status"))
+        self.assertFalse(allowed("whitelist", rules, "1", "gtnh.server.logs"))
         self.assertFalse(allowed("whitelist", rules, "2", "gtnh.server.status"))
         self.assertFalse(allowed("whitelist", rules, "1", "gtnh.players"))
 
@@ -53,12 +54,16 @@ def test_checkbox_groups():
     )
     items = schema["access"]["items"]["rules"]["templates"]["user_access"]["items"]
     assert "capabilities" not in items
-    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 12
+    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 13
     for key, options in CAPABILITY_GROUPS.items():
         assert items[key]["render_type"] == "checkbox"
         assert tuple(items[key]["options"]) == options
         assert len(items[key]["labels"]) == len(options)
         assert items[key]["default"] == []
+    assert (
+        items["server"]["labels"][items["server"]["options"].index("gtnh.server.logs")]
+        == "查询服务日志"
+    )
     assert items["snapshot"]["labels"] == [
         "查询快照",
         "创建快照",

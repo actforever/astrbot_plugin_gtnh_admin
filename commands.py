@@ -21,6 +21,7 @@ COMMANDS = {
     "rcon whitelist remove": Command(
         "gtnh.whitelist.write", "rcon/whitelist/remove", "POST", "player_name"
     ),
+    "server logs": Command("gtnh.server.logs", "server/logs"),
     "server status": Command("gtnh.server.status", "server/status"),
     "server start": Command("gtnh.server.start", "server/start", "POST"),
     "server stop": Command("gtnh.server.stop", "server/stop", "POST"),
@@ -74,6 +75,7 @@ DESCRIPTIONS = {
     "rcon whitelist add": "将玩家加入白名单",
     "rcon whitelist remove": "将玩家移出白名单",
     "server status": "查看服务状态",
+    "server logs": "查看最近 10 行服务日志，按时间正序显示",
     "server start": "启动服务",
     "server stop": "停止服务",
     "server restart": "重启服务",
@@ -87,6 +89,7 @@ DESCRIPTIONS = {
 }
 
 ARGUMENTS = {
+    "server logs": "[-n N] [-s N] [-p PAGE]",
     "snapshot list": "[-n N] [-s N] [-p PAGE] | -a",
     "snapshot inspect": "[latest|SNAPSHOT_ID]",
     "snapshot rename": "SNAPSHOT_ID NAME",
@@ -155,7 +158,14 @@ def command_help(name: str) -> str:
             "\n- `-p PAGE`、`--page PAGE`：从剩余快照中取第 PAGE 页，从 1 开始"
             "\n- `-a`、`--all`：列出全部可用快照"
         )
+    if name == "server logs":
+        text += (
+            "\n\n选项：\n\n- `-n N`、`--lines N`：每页 1 至 100 行，默认 10"
+            "\n- `-s N`、`--skip N`：跳过最新 N 行，默认 0"
+            "\n- `-p PAGE`、`--page PAGE`：从新到旧翻页，从 1 开始，仅查询最近 10000 行"
+        )
     example = {
+        "server logs": "-n 5 -p 2",
         "snapshot list": "-p 2",
         "snapshot inspect": "52073e69",
         "snapshot restore": "52073e69",
@@ -204,8 +214,8 @@ def parse_command(
         return help_text(group)
     if words == ["help"]:
         return command_help(name)
-    if name == "snapshot list":
-        if words in (["-a"], ["--all"]):
+    if name in ("snapshot list", "server logs"):
+        if name == "snapshot list" and words in (["-a"], ["--all"]):
             return command, None
         if len(words) % 2:
             return command_help(name)
@@ -227,6 +237,17 @@ def parse_command(
             ):
                 return command_help(name)
             options[key] = value
+        if name == "server logs":
+            if any(len(value) > 5 for value in options.values()):
+                return command_help(name)
+            lines = int(options.get("lines", "10"))
+            skip = (
+                int(options.get("skip", "0"))
+                + (int(options.get("page", "1")) - 1) * lines
+            )
+            if lines > 100 or skip + lines > 10000:
+                return command_help(name)
+            return command, {"lines": str(lines), "skip": str(skip)}
         options.setdefault("lines", "5")
         return command, options
     if name == "snapshot inspect" and (
