@@ -198,12 +198,23 @@ class CommandTests(unittest.TestCase):
                 (cmd, {"display_name": "第一次 登月"}),
             )
             self.assertEqual(
+                parse_command(text + " ../x"),
+                (cmd, {"display_name": "../x"}),
+            )
+            self.assertEqual(
                 parse_command(text + " " + "名" * 80),
                 (cmd, {"display_name": "名" * 80}),
             )
         help_text = parse_command("rs snapshot create help")
         self.assertIn("--name", help_text)
-        for args in ("name", "-n", "--name", "-n one --name two", "-n " + "x" * 81):
+        for args in (
+            "name",
+            "-n",
+            "--name",
+            "-n one --name two",
+            "-n --name",
+            "-n " + "x" * 81,
+        ):
             self.assertEqual(parse_command("rs snapshot create " + args), help_text)
 
     def test_snapshot_filename_rejected(self):
