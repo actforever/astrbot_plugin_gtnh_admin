@@ -48,13 +48,21 @@ def test_legacy_snapshot_permissions():
     assert not allowed("blacklist", rules, "1", "gtnh.snapshot.delete")
 
 
+def test_cleanup_is_independent_of_stop():
+    rules = [{"user_ids": ["1"], "server": ["gtnh.server.stop"]}]
+    assert not allowed("whitelist", rules, "1", "gtnh.server.cleanup")
+    rules[0]["server"].append("gtnh.server.cleanup")
+    assert allowed("whitelist", rules, "1", "gtnh.server.cleanup")
+    assert not allowed("blacklist", rules, "1", "gtnh.server.cleanup")
+
+
 def test_checkbox_groups():
     schema = json.loads(
         (Path(__file__).parents[1] / "_conf_schema.json").read_text(encoding="utf-8")
     )
     items = schema["access"]["items"]["rules"]["templates"]["user_access"]["items"]
     assert "capabilities" not in items
-    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 13
+    assert len(CAPABILITIES) == len(set(CAPABILITIES)) == 14
     for key, options in CAPABILITY_GROUPS.items():
         assert items[key]["render_type"] == "checkbox"
         assert tuple(items[key]["options"]) == options

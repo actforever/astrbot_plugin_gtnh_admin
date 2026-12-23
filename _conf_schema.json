@@ -66,14 +66,16 @@
                   "gtnh.server.logs",
                   "gtnh.server.start",
                   "gtnh.server.stop",
-                  "gtnh.server.restart"
+                  "gtnh.server.restart",
+                  "gtnh.server.cleanup"
                 ],
                 "labels": [
                   "查询服务状态",
                   "查询服务日志",
                   "启动服务",
                   "停止服务",
-                  "重启服务"
+                  "重启服务",
+                  "清理已停止服务的资源"
                 ]
               },
               "rcon": {

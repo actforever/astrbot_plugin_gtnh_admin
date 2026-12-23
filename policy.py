@@ -10,6 +10,7 @@ CAPABILITY_GROUPS = {
         "gtnh.server.start",
         "gtnh.server.stop",
         "gtnh.server.restart",
+        "gtnh.server.cleanup",
     ),
     "rcon": ("gtnh.players", "gtnh.whitelist.read", "gtnh.whitelist.write"),
     "snapshot": (

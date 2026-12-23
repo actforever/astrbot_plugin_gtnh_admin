@@ -55,6 +55,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | 服务控制 | `gtnh.server.start` | 启动服务 |
 | 服务控制 | `gtnh.server.stop` | 停止服务 |
 | 服务控制 | `gtnh.server.restart` | 重启服务 |
+| 服务控制 | `gtnh.server.cleanup` | 清理已停止服务的资源 |
 | 玩家与白名单 | `gtnh.players` | 查询在线玩家 |
 | 玩家与白名单 | `gtnh.whitelist.read` | 查询白名单 |
 | 玩家与白名单 | `gtnh.whitelist.write` | 增删白名单 |
@@ -106,7 +107,12 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 /rs server start
 /rs server stop
 /rs server restart
+/rs server cleanup
 ```
+
+`/rs server cleanup`（或 `/rs_server_cleanup`）直接调用 `POST /api/v1/gtnh/server/cleanup`，不接受参数。请先确认服务已停止、存档已挂载。清理会删除容器可写层和本地容器日志，保留镜像、卷和挂载目录。服务仍在运行或维护中时会拒绝清理。资源不存在时返回“无需清理服务资源”。
+
+请单独管理 `gtnh.server.cleanup` 权限。黑名单模式下未禁止的用户默认可以清理，升级前请核对授权。
 
 `/rs server logs`（或 `/rs_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/rs server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
 

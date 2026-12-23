@@ -25,6 +25,7 @@ COMMANDS = {
     "server status": Command("gtnh.server.status", "server/status"),
     "server start": Command("gtnh.server.start", "server/start", "POST"),
     "server stop": Command("gtnh.server.stop", "server/stop", "POST"),
+    "server cleanup": Command("gtnh.server.cleanup", "server/cleanup", "POST"),
     "server restart": Command("gtnh.server.restart", "server/restart", "POST"),
     "snapshot list": Command("gtnh.snapshot.read", "snapshot/list"),
     "snapshot count": Command("gtnh.snapshot.read", "snapshot/count"),
@@ -46,7 +47,7 @@ COMMANDS = {
 
 GROUPS = {
     "rcon": "通过RCON连接到服务器并执行指令",
-    "server": "查询服务进程状态，启动、停止或重启服务",
+    "server": "查询服务状态和日志，启停、重启服务或清理已停止服务的资源",
     "snapshot": "管理快照和恢复存档",
 }
 
@@ -79,6 +80,7 @@ DESCRIPTIONS = {
     "server start": "启动服务",
     "server stop": "停止服务",
     "server restart": "重启服务",
+    "server cleanup": "清理已停止服务的资源，未挂载的数据和本地日志可能丢失",
     "snapshot list": "默认列出最近 5 个可用快照，别名 `rs snapshots`、`rs snapshot ls`",
     "snapshot count": "查询可用快照总数",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
@@ -129,7 +131,7 @@ OVERVIEW = """命令用法：
 命令列表：
 
 - `rs rcon`：通过RCON连接到服务器并执行指令
-- `rs server`：查询服务进程状态，启动、停止或重启服务
+- `rs server`：查询服务状态和日志，启停、重启服务或清理已停止服务的资源
 - `rs snapshot`：管理快照和恢复存档"""
 
 

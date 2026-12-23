@@ -152,6 +152,7 @@ class CommandTests(unittest.TestCase):
 
     def test_write_routes(self):
         for text, path, capability, params in [
+            ("server cleanup", "server/cleanup", "server.cleanup", None),
             ("server stop", "server/stop", "server.stop", None),
             ("server restart", "server/restart", "server.restart", None),
             ("server start", "server/start", "server.start", None),
