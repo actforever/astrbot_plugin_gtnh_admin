@@ -6,7 +6,7 @@ from policy import CAPABILITIES
 
 class CommandTests(unittest.TestCase):
     def test_prefix_and_default_group(self):
-        for prefix in ("rs", "/rs"):
+        for prefix in ("ga", "/ga"):
             for group in ("", "rcon "):
                 self.assertEqual(
                     parse_command(f"{prefix} {group}list"),
@@ -19,11 +19,11 @@ class CommandTests(unittest.TestCase):
                     )
 
     def test_bare_rs_returns_overview(self):
-        for message in ("/rs", "rs"):
-            self.assertEqual(parse_command(message), parse_command("/rs help"))
+        for message in ("/ga", "ga"):
+            self.assertEqual(parse_command(message), parse_command("/ga help"))
 
     def test_underscore_aliases(self):
-        self.assertEqual(parse_command("/rs_help"), parse_command("/rs help"))
+        self.assertEqual(parse_command("/ga_help"), parse_command("/ga help"))
         for name in (
             *COMMANDS,
             "rcon",
@@ -37,13 +37,13 @@ class CommandTests(unittest.TestCase):
             "whitelist remove",
             "whitelist list",
         ):
-            alias = "rs_" + name.replace(" ", "_")
+            alias = "ga_" + name.replace(" ", "_")
             self.assertIn(alias, ALIASES)
             self.assertIn(alias + "_help", ALIASES)
             self.assertEqual(
-                parse_command(alias + "_help"), parse_command("rs " + name + " help")
+                parse_command(alias + "_help"), parse_command("ga " + name + " help")
             )
-            self.assertEqual(parse_command("/" + alias), parse_command("/rs " + name))
+            self.assertEqual(parse_command("/" + alias), parse_command("/ga " + name))
 
     def test_only_command_tokens_are_expanded(self):
         for name, arg in (
@@ -53,50 +53,52 @@ class CommandTests(unittest.TestCase):
             ("snapshot_remove", "abcd"),
         ):
             self.assertEqual(
-                parse_command(f"/rs_{name} {arg}"),
-                parse_command(f"rs {name.replace('_', ' ')} {arg}"),
+                parse_command(f"/ga_{name} {arg}"),
+                parse_command(f"ga {name.replace('_', ' ')} {arg}"),
             )
         for head in (
-            "redstinger",
-            "redstinger_server_stop",
-            "rs__server_stop",
-            "rs_server_stop_now",
+            "rs",
+            "rs_server_stop",
+            "gtnh-admin",
+            "gtnh_admin_server_stop",
+            "ga__server_stop",
+            "ga_server_stop_now",
         ):
             self.assertNotIn(head, ALIASES)
             self.assertIsInstance(parse_command(f"/{head} server stop"), str)
-        self.assertIsInstance(parse_command("/rs_server_stop now"), str)
+        self.assertIsInstance(parse_command("/ga_server_stop now"), str)
 
     def test_unknown_commands_use_deepest_matched_help(self):
         for message, expected in (
-            ("/rs status", "/rs help"),
-            ("/rs control status", "/rs help"),
-            ("/rs_control_start", "/rs help"),
-            ("/rs unknown help", "/rs help"),
-            ("/rs_status", "/rs help"),
-            ("/rs server bogus", "/rs server help"),
-            ("/rs snapshot status", "/rs snapshot help"),
-            ("/rs_snapshot bogus", "/rs snapshot help"),
-            ("/rs rcon status", "/rs rcon help"),
-            ("/rs whitelist bogus", "/rs whitelist help"),
-            ("/rs rcon whitelist bogus", "/rs rcon whitelist help"),
-            ("/rs_rcon_whitelist bogus", "/rs rcon whitelist help"),
+            ("/ga status", "/ga help"),
+            ("/ga control status", "/ga help"),
+            ("/ga_control_start", "/ga help"),
+            ("/ga unknown help", "/ga help"),
+            ("/ga_status", "/ga help"),
+            ("/ga server bogus", "/ga server help"),
+            ("/ga snapshot status", "/ga snapshot help"),
+            ("/ga_snapshot bogus", "/ga snapshot help"),
+            ("/ga rcon status", "/ga rcon help"),
+            ("/ga whitelist bogus", "/ga whitelist help"),
+            ("/ga rcon whitelist bogus", "/ga rcon whitelist help"),
+            ("/ga_rcon_whitelist bogus", "/ga rcon whitelist help"),
         ):
             with self.subTest(message=message):
                 self.assertEqual(parse_command(message), parse_command(expected))
-        self.assertEqual(parse_command("/rs rcon"), parse_command("/rs rcon help"))
+        self.assertEqual(parse_command("/ga rcon"), parse_command("/ga rcon help"))
         self.assertEqual(
-            parse_command("/rs snapshot list -n"),
-            parse_command("/rs snapshot list help"),
+            parse_command("/ga snapshot list -n"),
+            parse_command("/ga snapshot list help"),
         )
 
     def test_help_scope(self):
-        overview = parse_command("rs help")
+        overview = parse_command("ga help")
         self.assertTrue(overview.startswith("命令用法："))
         for label in (
             "命令示例：",
             "命令列表：",
-            "`rs COMMAND help`",
-            "> 支持下划线命令书写风格，例如`rs_snapshot_list`",
+            "`ga COMMAND help`",
+            "> 支持下划线命令书写风格，例如`ga_snapshot_list`",
         ):
             self.assertIn(label, overview)
         self.assertEqual(
@@ -104,16 +106,16 @@ class CommandTests(unittest.TestCase):
             set(CAPABILITIES),
         )
         for group in ("snapshot", "server", "rcon", "rcon whitelist"):
-            help_text = parse_command(f"rs {group} help")
+            help_text = parse_command(f"ga {group} help")
             self.assertIn("命令列表：", help_text)
             if group != "rcon whitelist":
-                for form in (f"rs {group}", f"rs_{group}", f"rs_{group}_help"):
+                for form in (f"ga {group}", f"ga_{group}", f"ga_{group}_help"):
                     self.assertEqual(parse_command(form), help_text)
             for name in COMMANDS:
                 if name.startswith(group + " "):
-                    self.assertIn("- `rs " + name, help_text)
-        self.assertNotIn("rollback", parse_command("rs server help"))
-        self.assertNotIn("status", parse_command("rs snapshot help"))
+                    self.assertIn("- `ga " + name, help_text)
+        self.assertNotIn("rollback", parse_command("ga server help"))
+        self.assertNotIn("status", parse_command("ga snapshot help"))
 
     def test_command_usage(self):
         for name, argument in (
@@ -121,27 +123,27 @@ class CommandTests(unittest.TestCase):
             ("snapshot inspect", "[latest|SNAPSHOT_ID]"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
-            text = parse_command(f"rs {name} help")
-            self.assertIn(f"- `rs {name} {argument}`", text)
+            text = parse_command(f"ga {name} help")
+            self.assertIn(f"- `ga {name} {argument}`", text)
             self.assertIn("命令示例：", text)
-            self.assertEqual(text, parse_command(f"rs {name} one two"))
+            self.assertEqual(text, parse_command(f"ga {name} one two"))
         self.assertEqual(
-            parse_command("rs server stop help"),
-            "命令用法：\n\n- `rs server stop`\n\n> 停止服务",
+            parse_command("ga server stop help"),
+            "命令用法：\n\n- `ga server stop`\n\n> 停止服务",
         )
 
     def test_batch_remove(self):
-        help_text = parse_command("rs snapshot remove help")
+        help_text = parse_command("ga snapshot remove help")
         self.assertIn("SNAPSHOT_ID [SNAPSHOT_ID ...]", help_text)
         for cmd in (
-            "rs snapshot rm",
-            "rs snapshot remove",
-            "/rs_snapshot_rm",
-            "/rs_snapshot_remove",
+            "ga snapshot rm",
+            "ga snapshot remove",
+            "/ga_snapshot_rm",
+            "/ga_snapshot_remove",
         ):
             self.assertEqual(parse_command(cmd), help_text)
             self.assertEqual(
-                parse_command(cmd + " abcd"), parse_command("rs snapshot remove abcd")
+                parse_command(cmd + " abcd"), parse_command("ga snapshot remove abcd")
             )
             self.assertEqual(
                 parse_command(cmd + " abcd 1234 5678"),
@@ -184,16 +186,16 @@ class CommandTests(unittest.TestCase):
             ),
         ]:
             with self.subTest(text=text):
-                cmd, query = parse_command("rs " + text)
+                cmd, query = parse_command("ga " + text)
                 self.assertEqual(
                     (cmd.method, cmd.path, cmd.capability, query),
                     ("POST", path, "gtnh." + capability, params),
                 )
-                self.assertIsInstance(parse_command("rs " + text + " confirm"), str)
+                self.assertIsInstance(parse_command("ga " + text + " confirm"), str)
 
     def test_create_snapshot_name(self):
         cmd = COMMANDS["snapshot create"]
-        for text in ("/rs snapshot create -n", "/rs_snapshot_create --name"):
+        for text in ("/ga snapshot create -n", "/ga_snapshot_create --name"):
             self.assertEqual(
                 parse_command(text + " 第一次 登月"),
                 (cmd, {"display_name": "第一次 登月"}),
@@ -206,7 +208,7 @@ class CommandTests(unittest.TestCase):
                 parse_command(text + " " + "名" * 80),
                 (cmd, {"display_name": "名" * 80}),
             )
-        help_text = parse_command("rs snapshot create help")
+        help_text = parse_command("ga snapshot create help")
         self.assertIn("--name", help_text)
         for args in (
             "name",
@@ -216,7 +218,7 @@ class CommandTests(unittest.TestCase):
             "-n --name",
             "-n " + "x" * 81,
         ):
-            self.assertEqual(parse_command("rs snapshot create " + args), help_text)
+            self.assertEqual(parse_command("ga snapshot create " + args), help_text)
 
     def test_snapshot_metadata_options(self):
         options = '--tags "TAG1, TAG2" -n 开荒 纪念 --description "首次 登月"'
@@ -226,23 +228,23 @@ class CommandTests(unittest.TestCase):
             "description": "首次 登月",
         }
         self.assertEqual(
-            parse_command("/rs snapshot create " + options),
+            parse_command("/ga snapshot create " + options),
             (COMMANDS["snapshot create"], fields),
         )
         cmd = COMMANDS["snapshot update"]
         self.assertEqual(
-            parse_command("/rs_snapshot_update abcd " + options),
+            parse_command("/ga_snapshot_update abcd " + options),
             (cmd, {"snapshot_id": "abcd", **fields}),
         )
         self.assertEqual(
-            parse_command('rs snapshot update abcd -d "" --tags ""'),
+            parse_command('ga snapshot update abcd -d "" --tags ""'),
             (cmd, {"snapshot_id": "abcd", "description": "", "tags": []}),
         )
         self.assertEqual(
-            parse_command("rs snapshot update abcd --name 新 名"),
-            parse_command("rs snapshot rename abcd 新 名"),
+            parse_command("ga snapshot update abcd --name 新 名"),
+            parse_command("ga snapshot rename abcd 新 名"),
         )
-        help_text = parse_command("rs snapshot update help")
+        help_text = parse_command("ga snapshot update help")
         for args in (
             "abcd",
             "abcd -d",
@@ -252,35 +254,35 @@ class CommandTests(unittest.TestCase):
             'abcd -d "broken',
             "abcd -d " + "a" * 501,
         ):
-            self.assertEqual(parse_command("rs snapshot update " + args), help_text)
+            self.assertEqual(parse_command("ga snapshot update " + args), help_text)
 
     def test_snapshot_filename_rejected(self):
         for name in ("restore", "inspect", "rm", "remove", "rename"):
             for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
                 self.assertIsInstance(
-                    parse_command(f"/rs_snapshot_{name} {filename}"), str
+                    parse_command(f"/ga_snapshot_{name} {filename}"), str
                 )
-            self.assertNotIn("FILENAME", parse_command(f"rs snapshot {name} help"))
+            self.assertNotIn("FILENAME", parse_command(f"ga snapshot {name} help"))
 
-        self.assertIsInstance(parse_command("/rs_snapshot_rm abcd a.zip"), str)
+        self.assertIsInstance(parse_command("/ga_snapshot_rm abcd a.zip"), str)
 
     def test_snapshot_rename(self):
         self.assertEqual(
-            parse_command("rs update abcd --name 开荒"),
-            parse_command("rs snapshot rename abcd 开荒"),
+            parse_command("ga update abcd --name 开荒"),
+            parse_command("ga snapshot rename abcd 开荒"),
         )
-        _, params = parse_command("rs snapshot rename abcd World 1.zip")
+        _, params = parse_command("ga snapshot rename abcd World 1.zip")
         self.assertEqual(params["display_name"], "World 1.zip")
-        self.assertIsInstance(parse_command("rs backup list"), str)
-        self.assertNotIn("rs_backup_list", ALIASES)
+        self.assertIsInstance(parse_command("ga backup list"), str)
+        self.assertNotIn("ga_backup_list", ALIASES)
         self.assertEqual(
-            parse_command("/rs_snapshot_rename abcd World 1"),
+            parse_command("/ga_snapshot_rename abcd World 1"),
             (
                 COMMANDS["snapshot rename"],
                 {"snapshot_id": "abcd", "display_name": "World 1"},
             ),
         )
-        self.assertIn("SNAPSHOT_ID NAME", parse_command("rs snapshot rename abc"))
+        self.assertIn("SNAPSHOT_ID NAME", parse_command("ga snapshot rename abc"))
 
     def test_snapshot_identifiers(self):
         for text, key, value in (
@@ -288,40 +290,40 @@ class CommandTests(unittest.TestCase):
             ("remove", "snapshot_id", "abcd"),
             ("restore", "snapshot_id", "abcd"),
         ):
-            _cmd, params = parse_command(f"rs snapshot {text} {value}")
+            _cmd, params = parse_command(f"ga snapshot {text} {value}")
             self.assertEqual(params, {key: value})
-        self.assertNotIn("rs snapshot status", parse_command("rs help"))
-        self.assertIsInstance(parse_command("rs snapshot status"), str)
+        self.assertNotIn("ga snapshot status", parse_command("ga help"))
+        self.assertIsInstance(parse_command("ga snapshot status"), str)
 
     def test_snapshot_count(self):
         cmd = COMMANDS["snapshot count"]
-        for text in ("rs snapshot count", "/rs_snapshot_count"):
+        for text in ("ga snapshot count", "/ga_snapshot_count"):
             self.assertEqual(parse_command(text), (cmd, None))
-        self.assertIn("查询可用快照总数", parse_command("rs snapshot help"))
+        self.assertIn("查询可用快照总数", parse_command("ga snapshot help"))
 
     def test_snapshot_list_aliases(self):
-        for alias in ("rs snapshots", "rs snapshot ls"):
+        for alias in ("ga snapshots", "ga snapshot ls"):
             token = alias.replace(" ", "_")
             self.assertIn(token, ALIASES)
             self.assertIn(token + "_help", ALIASES)
             for suffix in ("", " help", " remove abcd"):
-                expected = parse_command("rs snapshot list" + suffix)
+                expected = parse_command("ga snapshot list" + suffix)
                 self.assertEqual(parse_command(alias + suffix), expected)
                 self.assertEqual(parse_command("/" + token + suffix), expected)
             self.assertEqual(
                 parse_command("/" + token + "_help"),
-                parse_command("rs snapshot list help"),
+                parse_command("ga snapshot list help"),
             )
 
     def test_server_logs(self):
         cmd = COMMANDS["server logs"]
         self.assertEqual(cmd.capability, "gtnh.server.logs")
         self.assertEqual(
-            parse_command("/rs server logs"), (cmd, {"lines": "10", "skip": "0"})
+            parse_command("/ga server logs"), (cmd, {"lines": "10", "skip": "0"})
         )
         for options in ("-n 5 -s 2 -p 2", "--page 2 --skip 2 --lines 5"):
             self.assertEqual(
-                parse_command("/rs_server_logs " + options),
+                parse_command("/ga_server_logs " + options),
                 (cmd, {"lines": "5", "skip": "7"}),
             )
         for options in (
@@ -335,21 +337,21 @@ class CommandTests(unittest.TestCase):
             "-s 9991",
         ):
             self.assertEqual(
-                parse_command("rs server logs " + options),
-                parse_command("rs server logs help"),
+                parse_command("ga server logs " + options),
+                parse_command("ga server logs help"),
             )
 
     def test_list_options_and_help(self):
         cmd = COMMANDS["snapshot list"]
-        usage = parse_command("rs snapshot list help")
-        self.assertIn("最近 5 个可用快照", usage)
-        for alias in ("rs snapshots", "rs snapshot ls", "rs snapshot rm"):
-            self.assertIn(f"`{alias}`", parse_command("rs snapshot help"))
+        usage = parse_command("ga snapshot list help")
+        self.assertIn("最近 5 个快照", usage)
+        for alias in ("ga snapshots", "ga snapshot ls", "ga snapshot rm"):
+            self.assertIn(f"`{alias}`", parse_command("ga snapshot help"))
         for name in (
-            "rs snapshot list",
-            "rs snapshots",
-            "/rs_snapshot_ls",
-            "/rs_snapshots",
+            "ga snapshot list",
+            "ga snapshots",
+            "/ga_snapshot_ls",
+            "/ga_snapshots",
         ):
             self.assertEqual(parse_command(name), (cmd, {"lines": "5"}))
             for flag in ("-n", "--lines"):
@@ -391,13 +393,13 @@ class CommandTests(unittest.TestCase):
 
     def test_queries(self):
         for text in ("server status", "rcon list"):
-            cmd, params = parse_command("rs " + text)
+            cmd, params = parse_command("ga " + text)
             self.assertEqual(
                 (cmd.method, cmd.path, params), ("GET", text.replace(" ", "/"), None)
             )
-        self.assertEqual(parse_command("rs snapshot inspect"), (SNAPSHOT_STATUS, None))
+        self.assertEqual(parse_command("ga snapshot inspect"), (SNAPSHOT_STATUS, None))
         self.assertEqual(
-            parse_command("rs snapshot inspect latest"),
+            parse_command("ga snapshot inspect latest"),
             (SNAPSHOT_STATUS, None),
         )
 
@@ -412,4 +414,4 @@ class CommandTests(unittest.TestCase):
             "snapshot restore a b",
             "snapshot inspect latest extra",
         ):
-            self.assertIsInstance(parse_command("rs " + text), str)
+            self.assertIsInstance(parse_command("ga " + text), str)

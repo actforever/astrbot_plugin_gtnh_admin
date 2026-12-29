@@ -1,22 +1,24 @@
-# redstinger-astrbot-plugin
+# astrbot_plugin_gtnh_admin
 
-AstrBot 插件项目，源码目录名为 `redstinger-astrbot-plugin`。插件通过 HTTP 调用
-[redstinger](../redstinger)，身份与权限治理全部留在 AstrBot 侧。
+AstrBot 插件项目，源码目录名为 `astrbot_plugin_gtnh_admin`。插件通过 HTTP 调用
+[gtnh-admin](../gtnh-admin)，身份与权限治理全部留在 AstrBot 侧。
 
 ## 安装
 
-0.1.18 需要支持 /api/v1/gtnh/server/* 的后端。将 /rs control 改为 /rs server，下划线别名同步更新为 /rs_server_*。升级前备份插件配置。首次加载时自动将 control 权限组迁至 server，将 gtnh.status 和 gtnh.control.* 权限迁至 gtnh.server.*，保留原有授权和拒绝规则。
+本版需与使用 /api/v1/server、/api/v1/rcon 和 /api/v1/snapshot 的后端同步升级。升级前备份插件配置。首次加载时自动将 control 权限组迁至 server，将 gtnh.status 和 gtnh.control.* 权限迁至 gtnh.server.*，保留原有授权和拒绝规则。
 
-手动安装时，将源码复制到以下目录，保留原插件标识。
+手动安装时，将源码复制到以下目录。
 
 ```text
-AstrBot/data/plugins/astrbot_plugin_redstinger/
+AstrBot/data/plugins/astrbot_plugin_gtnh_admin/
 ```
 
 在 WebUI 重载插件。`requirements.txt` 只声明 `aiohttp`。
 
-默认后端地址为 `http://127.0.0.1:8000`。AstrBot 与 redstinger 分开运行在
-Docker 时，应填写容器可访问的地址。AstrBot 不应公开 redstinger 端口，否则
+从旧插件迁移时，请先备份配置并停用旧插件，在新插件中恢复后端地址、权限和语义规则。工具前缀改为 gtnh_admin_，外部工具白名单也需更新。命令前缀从 /rs 改为 /ga，旧前缀不再注册。
+
+默认后端地址为 `http://127.0.0.1:8000`。AstrBot 与 gtnh-admin 分开运行在
+Docker 时，应填写容器可访问的地址。AstrBot 不应公开 gtnh-admin 端口，否则
 可以绕过插件直接调用后端。
 
 ## 构建安装包
@@ -28,7 +30,7 @@ Docker 时，应填写容器可访问的地址。AstrBot 不应公开 redstinger
 ```
 
 脚本要求工作区已经提交，从 Git `HEAD` 构建
-`dist/astrbot_plugin_redstinger-<version>.zip`，并检查元数据、入口、配置
+`dist/astrbot_plugin_gtnh_admin-<version>.zip`，并检查元数据、入口、配置
 Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件安装”上传该 ZIP。
 
 仅需检查当前已提交版本时，可以传入 `-AllowUncommitted`；工作区中的未提交
@@ -73,104 +75,108 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 指令
 
-命令统一使用 `rs`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
+命令统一使用 `ga`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
 命令各级可用下划线连接，参数仍用空格分隔。玩家名和快照显示名称中的下划线保持原样。
 
 | 空格写法 | 下划线写法 |
 | --- | --- |
-| `/rs help` | `/rs_help` |
-| `/rs snapshot help` | `/rs_snapshot_help` |
-| `/rs server status` | `/rs_server_status` |
-| `/rs whitelist add Steve_01` | `/rs_whitelist_add Steve_01` |
-| `/rs snapshot inspect 52073e69` | `/rs_snapshot_inspect 52073e69` |
+| `/ga help` | `/ga_help` |
+| `/ga snapshot help` | `/ga_snapshot_help` |
+| `/ga server status` | `/ga_server_status` |
+| `/ga whitelist add Steve_01` | `/ga_whitelist_add Steve_01` |
+| `/ga snapshot inspect 52073e69` | `/ga_snapshot_inspect 52073e69` |
 
-输入 `/rs`、`/rs help` 或 `/rs_help` 查看总帮助，输入 `/rs snapshot help`、
-`/rs server help`、`/rs rcon help` 或 `/rs whitelist help` 查看分组用法。
-帮助由插件本地生成。`/rs COMMAND help` 查看分组或单条命令的用法，例如
-`/rs snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-直接输入 `/rs rcon`、`/rs server` 或 `/rs snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/rs status` 返回总帮助，`/rs snapshot status` 返回 `/rs snapshot help`。已知命令参数错误时显示该命令的用法。
+输入 `/ga`、`/ga help` 或 `/ga_help` 查看总帮助，输入 `/ga snapshot help`、
+`/ga server help`、`/ga rcon help` 或 `/ga whitelist help` 查看分组用法。
+帮助由插件本地生成。`/ga COMMAND help` 查看分组或单条命令的用法，例如
+`/ga snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
+直接输入 `/ga rcon`、`/ga server` 或 `/ga snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/ga status` 返回总帮助，`/ga snapshot status` 返回 `/ga snapshot help`。已知命令参数错误时显示该命令的用法。
+
+### 当前会话
+
+AstrBot 管理员可用 /ga session 或 /ga_session 查询当前会话的 unified_msg_origin。结果在当前会话可见。此命令只读取会话标识，不保存订阅、不发送测试消息，也不调用后端。切换平台实例或隔离会话设置后请重新确认。
 
 ### RCON（默认分组）
 
 ```text
-/rs list
-/rs whitelist
-/rs whitelist add PLAYER_NAME
-/rs whitelist remove PLAYER_NAME
+/ga list
+/ga whitelist
+/ga whitelist add PLAYER_NAME
+/ga whitelist remove PLAYER_NAME
 ```
 
-`/rs list` 等同于 `/rs rcon list`，查询在线玩家。
-`/rs whitelist`、`/rs whitelist list`、`/rs rcon whitelist` 和
-`/rs_rcon_whitelist_list` 均查询白名单。
+`/ga list` 等同于 `/ga rcon list`，查询在线玩家。
+`/ga whitelist`、`/ga whitelist list`、`/ga rcon whitelist` 和
+`/ga_rcon_whitelist_list` 均查询白名单。
 
 在线玩家和白名单为空时只显示人数。新版后端在增删白名单前先查询，插件直接显示本次修改成功或无需修改的提示。旧版后端只能显示最终成员状态。
 
 ### 服务控制
 
 ```text
-/rs server status
-/rs server logs [-n N] [-s N] [-p PAGE]
-/rs server start
-/rs server stop
-/rs server restart
-/rs server cleanup
+/ga server status
+/ga server logs [-n N] [-s N] [-p PAGE]
+/ga server start
+/ga server stop
+/ga server restart
+/ga server cleanup
 ```
 
-`/rs server cleanup`（或 `/rs_server_cleanup`）直接调用 `POST /api/v1/gtnh/server/cleanup`，不接受参数。请先确认服务已停止、存档已挂载。清理会删除容器可写层和本地容器日志，保留镜像、卷和挂载目录。服务仍在运行或维护中时会拒绝清理。资源不存在时返回“无需清理服务资源”。
+`/ga server cleanup`（或 `/ga_server_cleanup`）直接调用 `POST /api/v1/server/cleanup`，不接受参数。请先确认服务已停止、存档已挂载。清理会删除容器可写层和本地容器日志，保留镜像、卷和挂载目录。服务仍在运行或维护中时会拒绝清理。资源不存在时返回“无需清理服务资源”。
 
 请单独管理 `gtnh.server.cleanup` 权限。黑名单模式下未禁止的用户默认可以清理，升级前请核对授权。
 
-`/rs server logs`（或 `/rs_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/rs server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
+`/ga server logs`（或 `/ga_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/ga server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
 
-需要支持 `GET /api/v1/gtnh/server/logs` 的后端。仅查询最近 10000 行，日志文本超过 8 KiB 时保留末尾。日志可能包含玩家 IP 和聊天信息，请谨慎授予 `gtnh.server.logs`，黑名单模式默认允许未禁止的用户查询。
+需要支持 `GET /api/v1/server/logs` 的后端。仅查询最近 10000 行，日志文本超过 8 KiB 时保留末尾。日志可能包含玩家 IP 和聊天信息，请谨慎授予 `gtnh.server.logs`，黑名单模式默认允许未禁止的用户查询。
 
 ### 快照
 
 ```text
-/rs snapshot create [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
-/rs snapshot update SNAPSHOT_ID [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
-/rs snapshot list [-n N] [-s N] [-p PAGE] | -a
-/rs snapshot count
-/rs snapshot inspect [latest|SNAPSHOT_ID]
-/rs snapshot rename SNAPSHOT_ID NAME
-/rs snapshot restore SNAPSHOT_ID
-/rs snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
-/rs snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
+/ga snapshot create [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
+/ga snapshot update SNAPSHOT_ID [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
+/ga snapshot list [-n N] [-s N] [-p PAGE] | -a
+/ga snapshot count
+/ga snapshot inspect [latest|SNAPSHOT_ID]
+/ga snapshot rename SNAPSHOT_ID NAME
+/ga snapshot restore SNAPSHOT_ID
+/ga snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
+/ga snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
 ```
 
-`/rs snapshot create -n 开荒纪念` 或 `/rs_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格、可重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，收到对应完成日志并校验文件后绑定名称。省略名称时显示去掉 `.zip` 后的随机 ID。目录名称保持不变。同名快照请按创建时间和 ID 区分。
+`/ga snapshot create -n 开荒纪念` 或 `/ga_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格、可重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，按 UUID 绑定名称，完成日志缺失时也可通过文件校验登记。省略名称时显示去掉 `.zip` 后的随机 ID。目录名称保持不变。同名快照请按创建时间和 ID 区分。
 
 创建和更新都支持 `-n/--name`、`--tags` 和 `-d/--description`，选项顺序不限。描述最多 500 个字符。标签用逗号分隔，自动去重。更新至少提供一项，未指定的字段保持不变，指定标签会替换整组。`--tags ""` 清空标签，`-d ""` 清空描述。
 
 ```text
-/rs snapshot create --name my_backup --tags "tag1,tag2"
-/rs snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
-/rs snapshot inspect 52073e69
+/ga snapshot create --name my_backup --tags "tag1,tag2"
+/ga snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
+/ga snapshot inspect 52073e69
 ```
 
-`rs snapshot rename ID NAME` 等同于 `rs snapshot update ID -n NAME`，也可使用 `rs update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。指定 ID 查询详情时，所有属性以两列 Markdown 表格展示，前两行依次为完整快照 ID 和显示名称。创建时间按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
+`ga snapshot rename ID NAME` 等同于 `ga snapshot update ID -n NAME`，也可使用 `ga update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。指定 ID 查询详情时，所有属性以两列 Markdown 表格展示，前两行依次为完整快照 ID 和显示名称。创建时间按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
 
-查询快照列表可用 `/rs snapshot list`、`/rs snapshots` 或 `/rs snapshot ls`，对应下划线写法为 `/rs_snapshot_list`、`/rs_snapshots` 和 `/rs_snapshot_ls`。
+查询快照列表可用 `/ga snapshot list`、`/ga snapshots` 或 `/ga snapshot ls`，对应下划线写法为 `/ga_snapshot_list`、`/ga_snapshots` 和 `/ga_snapshot_ls`。
 
-例如 `/rs_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
+例如 `/ga_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
 
-使用 `/rs snapshot count` 或 `/rs_snapshot_count` 单独查询可用快照总数，只统计状态为 `ready` 的 ZIP 和目录快照。列表不显示分页范围和总数。
+使用 `/ga snapshot count` 或 `/ga_snapshot_count` 单独查询可用快照总数，只统计状态为 `ready` 的 ZIP 和目录快照。列表包含 ready、creating、failed，状态列位于文件大小之前。创建成功提交时返回短 ID，例如「开始创建快照（ID：eef4693a）」。
 
-列表按创建时间从新到旧展示最近 5 个可用快照，时间为北京时间。所有列表别名都支持以下选项，短选项和长选项可以混用，顺序不限。
+列表按创建时间从新到旧展示最近 5 个快照，时间为北京时间。所有列表别名都支持以下选项，短选项和长选项可以混用，顺序不限。
 
 | 选项 | 示例 | 显示范围 |
 | --- | --- | --- |
-| `-n` / `--lines` 每页条数 | `/rs snapshots -n 3` | 第 1～3 条 |
-| `-p` / `--page` 页码 | `/rs snapshot ls -p 2` | 第 6～10 条 |
-| `-s` / `--skip` 跳过条数 | `/rs_snapshot_list --skip 3` | 第 4～8 条 |
-| 先跳过，再分页 | `/rs snapshots -s 2 -p 2 -n 5` | 第 8～12 条 |
-| `-a` / `--all` 单独使用 | `/rs_snapshot_ls --all` | 全部可用快照 |
+| `-n` / `--lines` 每页条数 | `/ga snapshots -n 3` | 第 1～3 条 |
+| `-p` / `--page` 页码 | `/ga snapshot ls -p 2` | 第 6～10 条 |
+| `-s` / `--skip` 跳过条数 | `/ga_snapshot_list --skip 3` | 第 4～8 条 |
+| 先跳过，再分页 | `/ga snapshots -s 2 -p 2 -n 5` | 第 8～12 条 |
+| `-a` / `--all` 单独使用 | `/ga_snapshot_ls --all` | 全部快照 |
 
 页码和每页条数为正整数，跳过条数为非负整数。每次查询都按最新列表计算，新增或删除快照可能改变页内位置。恢复和删除前请核对快照 ID。
 
-文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/rs snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 inspect 参数查询最近恢复任务。rename 仅修改显示名称，可包含空格。
+文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/ga snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 ID 或使用 `latest` 时，以表格显示最近恢复任务的 ID、创建时间（北京时间）、状态、目标快照 ID 和错误信息。rename 仅修改显示名称，可包含空格。
 
-恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/gtnh/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 update。
+恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 update。
 
 ## 语义触发与 LLM 工具
 
@@ -180,7 +186,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 例如，只勾选语义「添加白名单」并在白名单模式授予指定用户 `gtnh.whitelist.add`，该用户可说“把 Steve 加入白名单”。移除白名单必须单独授权。已获执行权限但未开放语义操作的用户仍可使用显式命令。
 
-| 分组 | 工具（均以 `redstinger_` 开头） |
+| 分组 | 工具（均以 `gtnh_admin_` 开头） |
 | --- | --- |
 | 服务控制 | `status`、`logs`、`server_start`、`server_stop`、`server_restart`、`server_cleanup` |
 | 玩家与白名单 | `players`、`whitelist`、`whitelist_add`、`whitelist_remove` |
@@ -190,10 +196,10 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 行为约定
 
-- 指令和 LLM 工具只输出文字。服务状态直接使用后端消息。启动完成由服务日志标识，RCON 可能仍在初始化。名单和快照查询保留必要信息及操作所需的 ID。
+- 指令和 LLM 工具只输出文字。`ga server status` 表格显示服务阶段、运行和就绪状态，省略检查时间。`running` 表示容器处于运行状态，`ready` 表示已从本次启动日志确认启动完成且当前处于 started 阶段，不保证 RCON 可用。名单和快照查询保留必要信息及操作所需的 ID。
 
-- HTTP 202 表示后台任务已提交，不表示完成；使用 `rs server status` 或
-  `rs snapshot inspect` 查询结果。
+- HTTP 202 表示后台任务已提交，不表示完成；使用 `ga server status` 或
+  `ga snapshot inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，后端返回业务错误时只向用户显示 message。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。
@@ -204,5 +210,5 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 python -m unittest discover -s tests
 ```
 
-权限策略测试不依赖 AstrBot；插件加载、真实消息平台和 redstinger 联调仍需在
+权限策略测试不依赖 AstrBot；插件加载、真实消息平台和 gtnh-admin 联调仍需在
 AstrBot 中完成。

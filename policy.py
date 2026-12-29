@@ -1,4 +1,4 @@
-"""redstinger 插件的独立权限策略。"""
+"""gtnh-admin 插件的独立权限策略。"""
 
 from collections.abc import Iterable, Mapping
 from typing import Any

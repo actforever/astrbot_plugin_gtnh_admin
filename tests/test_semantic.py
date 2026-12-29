@@ -59,7 +59,7 @@ class ToolSet:
 class SemanticTests(IsolatedAsyncioTestCase):
     def setUp(self):
         self.module, self.handlers = load_plugin()
-        self.plugin = object.__new__(self.module.RedstingerPlugin)
+        self.plugin = object.__new__(self.module.GTNHAdminPlugin)
         self.all = {key: list(values) for key, values in CAPABILITY_GROUPS.items()}
         self.rule = {"user_ids": ["42"], **self.all}
         self.plugin.config = {
@@ -71,7 +71,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
 
     async def call(self, tool, **kwargs):
         return await anext(
-            self.handlers["redstinger_" + tool](self.plugin, self.event, **kwargs)
+            self.handlers["gtnh_admin_" + tool](self.plugin, self.event, **kwargs)
         )
 
     async def test_all_tools_enforce_both_gates(self):
@@ -105,6 +105,18 @@ class SemanticTests(IsolatedAsyncioTestCase):
             )
         self.plugin._request.assert_not_awaited()
 
+    async def test_session_only_reports_current_origin_to_admin(self):
+        for message in ("/ga session", "ga_session"):
+            self.event.get_message_str = lambda message=message: message
+            self.event.is_admin = lambda: False
+            self.assertIn("仅 AstrBot 管理员", await anext(self.plugin.ga(self.event)))
+            self.event.is_admin = lambda: True
+            self.event.unified_msg_origin = "test:GroupMessage:42"
+            self.assertEqual(
+                await anext(self.plugin.ga(self.event)), "test:GroupMessage:42"
+            )
+        self.plugin._request.assert_not_awaited()
+
     async def test_authorized_operations_reach_expected_routes(self):
         uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
         item = {
@@ -135,7 +147,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
             path = command.path
             if path in ("snapshot/inspect", "snapshot/count"):
                 path = "snapshot/list"
-            self.assertEqual(last.args[0], "/api/v1/gtnh/" + path)
+            self.assertEqual(last.args[0], "/api/v1/" + path)
             self.assertEqual(last.kwargs.get("method", "GET"), command.method)
             self.plugin._request.reset_mock()
 
@@ -151,13 +163,13 @@ class SemanticTests(IsolatedAsyncioTestCase):
             req.func_tool.tools,
             [
                 "other",
-                "redstinger_status",
-                "redstinger_players",
-                "redstinger_whitelist",
-                "redstinger_snapshots",
-                "redstinger_snapshot_count",
-                "redstinger_snapshot_inspect",
-                "redstinger_snapshot_status",
+                "gtnh_admin_status",
+                "gtnh_admin_players",
+                "gtnh_admin_whitelist",
+                "gtnh_admin_snapshots",
+                "gtnh_admin_snapshot_count",
+                "gtnh_admin_snapshot_inspect",
+                "gtnh_admin_snapshot_status",
             ],
         )
         req.func_tool = base
@@ -178,16 +190,16 @@ class SemanticTests(IsolatedAsyncioTestCase):
         self.plugin._request.assert_not_awaited()
         self.assertEqual(await self.call("whitelist_add", player_name="Steve"), "ok")
         self.plugin._request.assert_awaited_once_with(
-            "/api/v1/gtnh/rcon/whitelist/add",
+            "/api/v1/rcon/whitelist/add",
             method="POST",
             params={"player_name": "Steve"},
             body=None,
         )
         self.plugin.config["semantic"] = {}
-        self.event.get_message_str = lambda: "/rs whitelist add Steve"
-        self.assertEqual(await anext(self.plugin.rs(self.event)), "ok")
-        self.event.get_message_str = lambda: "/rs whitelist remove Steve"
-        self.assertIn("无权", await anext(self.plugin.rs(self.event)))
+        self.event.get_message_str = lambda: "/ga whitelist add Steve"
+        self.assertEqual(await anext(self.plugin.ga(self.event)), "ok")
+        self.event.get_message_str = lambda: "/ga whitelist remove Steve"
+        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
         self.assertEqual(self.plugin._request.await_count, 2)
 
     async def test_arguments_and_status_isolation(self):
@@ -207,7 +219,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
             {"display_name": "开荒", "tags": ["A", "B"], "description": "第一天"},
         )
         self.rule["snapshot"] = ["gtnh.snapshot.inspect"]
-        self.event.get_message_str = lambda: "/rs snapshot inspect latest"
-        self.assertIn("无权", await anext(self.plugin.rs(self.event)))
+        self.event.get_message_str = lambda: "/ga snapshot inspect latest"
+        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
         self.assertIn("无权", await self.call("snapshot_status"))
         self.assertEqual(self.plugin._request.await_count, 2)

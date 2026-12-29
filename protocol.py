@@ -1,4 +1,4 @@
-"""解析 redstinger 的统一 HTTP 响应。"""
+"""解析 gtnh-admin 的统一 HTTP 响应。"""
 
 import re
 from datetime import datetime, timedelta, timezone
@@ -6,18 +6,18 @@ from typing import Any
 from uuid import UUID
 
 
-class RedstingerError(RuntimeError):
-    """表示 redstinger 返回的业务错误或不可解析响应。"""
+class GTNHAdminError(RuntimeError):
+    """表示 gtnh-admin 返回的业务错误或不可解析响应。"""
 
 
 def parse_response(status: int, payload: Any) -> dict[str, Any]:
     """把 HTTP 与业务码转换为成功响应或明确异常。"""
     if not isinstance(payload, dict):
-        raise RedstingerError("redstinger 响应不是 JSON 对象")
+        raise GTNHAdminError("gtnh-admin 响应不是 JSON 对象")
     code = payload.get("code")
     if status >= 400 or code != 0:
         message = payload.get("message")
-        raise RedstingerError(
+        raise GTNHAdminError(
             message if isinstance(message, str) and message.strip() else "服务请求失败"
         )
     return payload
@@ -60,31 +60,31 @@ def _task_reply(task: dict[str, Any], width: int = 8) -> str:
 def id_prefix(value: str) -> str:
     compact = value.replace("-", "").lower()
     if not re.fullmatch(r"[0-9a-f]{4,32}", compact):
-        raise RedstingerError("请提供至少 4 位的十六进制 ID 前缀或完整 UUID")
+        raise GTNHAdminError("请提供至少 4 位的十六进制 ID 前缀或完整 UUID")
     canonical = str(UUID(compact.ljust(32, "0")))
     if "-" in value and (
         value.endswith("-") or not canonical.startswith(value.lower())
     ):
-        raise RedstingerError("ID 格式无效")
+        raise GTNHAdminError("ID 格式无效")
     return compact
 
 
 def resolve_record(payload, prefix):
     data = payload.get("data")
     if not isinstance(data, dict) or not isinstance(data.get("snapshots"), list):
-        raise RedstingerError("列表格式异常")
+        raise GTNHAdminError("列表格式异常")
     matches = []
     for item in data["snapshots"]:
         try:
             uid = UUID(str(item["id"]))
         except (KeyError, TypeError, ValueError) as exc:
-            raise RedstingerError("列表中的 ID 无效") from exc
+            raise GTNHAdminError("列表中的 ID 无效") from exc
         if uid.hex.startswith(prefix):
             matches.append(item)
     if not matches:
-        raise RedstingerError("未找到匹配的快照，请核对快照 ID")
+        raise GTNHAdminError("未找到匹配的快照，请核对快照 ID")
     if len(matches) != 1:
-        raise RedstingerError("匹配到多条记录，请使用更长的 ID 或完整 UUID")
+        raise GTNHAdminError("匹配到多条记录，请使用更长的 ID 或完整 UUID")
     return matches[0]
 
 
@@ -93,9 +93,9 @@ def resolve_delete_ids(listing, prefixes):
     for prefix in prefixes:
         item = resolve_record(listing, prefix)
         if item.get("status") != "ready":
-            raise RedstingerError("该快照暂不可用")
+            raise GTNHAdminError("该快照暂不可用")
         if item["id"] in ids:
-            raise RedstingerError("快照 ID 重复")
+            raise GTNHAdminError("快照 ID 重复")
         ids.append(item["id"])
     return ids
 
@@ -103,16 +103,17 @@ def resolve_delete_ids(listing, prefixes):
 def inspect_task(task):
     if task["state"] == "idle":
         return _task_reply(task)
-    lines = [
-        f"恢复任务 ID：{task['operation_id']}",
-        f"创建时间：{task['created_at']}",
-        f"状态：{_TASK_STATES.get(task['state'], '状态未知')}",
-    ]
-    if task.get("snapshot_id"):
-        lines.append(f"目标快照 ID：{task['snapshot_id']}")
-    if task.get("error"):
-        lines.append(f"错误：{task['error']}")
-    return "\n".join(lines)
+    created = _created_at(task) if task.get("created_at") else "无"
+    target = f"`{task['snapshot_id']}`" if task.get("snapshot_id") else "无"
+    return (
+        "| 属性 | 内容 |\n"
+        "| --- | --- |\n"
+        f"| 任务 ID | `{task['operation_id']}` |\n"
+        f"| 创建时间 | {created} |\n"
+        f"| 状态 | `{_TASK_STATES.get(task['state'], '状态未知')}` |\n"
+        f"| 目标快照 ID | {target} |\n"
+        f"| 错误信息 | {_markdown_text(task.get('error') or '无')} |"
+    )
 
 
 def _created_at(item):
@@ -144,7 +145,7 @@ def inspect_snapshot(item):
     return (
         "| 属性 | 内容 |\n"
         "| --- | --- |\n"
-        f"| 快照 ID | `{item['id']}` |\n"
+        f"| ID | `{item['id']}` |\n"
         f"| 显示名称 | {display_name} |\n"
         f"| 创建时间 | {_created_at(item)} |\n"
         f"| 大小 | {item['size'] / 1_000_000_000:.4f} GB |\n"
@@ -168,12 +169,20 @@ def format_reply(
     data = payload.get("data")
     if not isinstance(data, dict):
         return message
+    if {"state", "running", "ready"} <= data.keys():
+        return (
+            "| 属性 | 内容 |\n"
+            "| --- | --- |\n"
+            f"| 服务状态 | `{data['state']}` |\n"
+            f"| 正在运行 | `{str(data['running']).lower()}` |\n"
+            f"| 就绪状态 | `{str(data['ready']).lower()}` |"
+        )
     if "lines" in data:
         lines = data["lines"]
         if not isinstance(lines, list) or not all(
             isinstance(line, str) for line in lines
         ):
-            raise RedstingerError("日志格式异常")
+            raise GTNHAdminError("日志格式异常")
         if not lines:
             return message
         text = "\n".join(lines)
@@ -189,30 +198,37 @@ def format_reply(
         if data["whitelisted"]:
             return f"{data['player_name']} 已在白名单中"
         return f"{data['player_name']} 不在白名单中或已被移除"
+    if data.get("accepted") and data.get("id"):
+        return f"{message}（ID：{_short_id(data['id'])}）"
     if "snapshots" in data:
-        ready = [item for item in data["snapshots"] if item.get("status") == "ready"]
+        items = [
+            item
+            for item in data["snapshots"]
+            if item.get("status") in {"ready", "creating", "failed"}
+        ]
         if snapshot_count:
-            return f"共 {len(ready)} 个可用快照"
-        if not ready:
+            count = sum(item["status"] == "ready" for item in items)
+            return f"共 {count} 个可用快照"
+        if not items:
             return "暂无可用快照"
-        if snapshot_offset >= len(ready):
+        if snapshot_offset >= len(items):
             return "超出查询范围"
         width = _display_width(data["snapshots"], "id")
         end = snapshot_offset + snapshot_limit if snapshot_limit else None
         rows = []
-        for item in ready[snapshot_offset:end]:
+        for item in items[snapshot_offset:end]:
             display_name = (
                 item["display_name"].replace("\\", "\\\\").replace("|", "\\|")
             )
             display_name = " ".join(display_name.splitlines())
             rows.append(
                 f"| {_short_id(item['id'], width)} | {display_name} | "
-                f"{_created_at(item)} | {item['size'] / 1_000_000_000:.4f} GB |"
+                f"{_created_at(item)} | {item['status']} | {item['size'] / 1_000_000_000:.4f} GB |"
             )
         return "\n".join(
             [
-                "| ID | 名称 | 创建时间 | 文件大小 |",
-                "| --- | --- | --- | ---: |",
+                "| ID | 名称 | 创建时间 | 状态 | 文件大小 |",
+                "| --- | --- | --- | --- | ---: |",
                 *rows,
             ]
         )

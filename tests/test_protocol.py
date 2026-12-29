@@ -1,7 +1,7 @@
 import unittest
 
 from protocol import (
-    RedstingerError,
+    GTNHAdminError,
     format_reply,
     id_prefix,
     inspect_snapshot,
@@ -25,7 +25,7 @@ class ProtocolTests(unittest.TestCase):
         )
         rows[1]["status"] = "missing"
         for other in ("a6cc7c8c", "5207", "ffff", "52073e70"):
-            with self.assertRaises(RedstingerError):
+            with self.assertRaises(GTNHAdminError):
                 resolve_delete_ids(listing, ["a6cc", other])
 
     def test_202_is_a_successful_submission(self):
@@ -35,14 +35,14 @@ class ProtocolTests(unittest.TestCase):
 
     def test_business_error_only_returns_message(self):
         for status, code in ((409, 1103), (502, 1007), (200, 1007)):
-            with self.assertRaises(RedstingerError) as error:
+            with self.assertRaises(GTNHAdminError) as error:
                 parse_response(
                     status, {"code": code, "message": "存档维护中", "data": None}
                 )
             self.assertEqual(str(error.exception), "存档维护中")
 
     def test_non_object_payload_is_rejected(self):
-        with self.assertRaisesRegex(RedstingerError, "JSON 对象"):
+        with self.assertRaisesRegex(GTNHAdminError, "JSON 对象"):
             parse_response(200, [])
 
     def test_log_fences_and_empty_page(self):
@@ -57,15 +57,28 @@ class ProtocolTests(unittest.TestCase):
             "超出查询范围",
         )
 
-    def test_status_only_shows_message(self):
+    def test_service_status_table_omits_check_time(self):
         data = {
-            "state": "stopped",
+            "state": "starting",
+            "running": True,
             "ready": False,
-            "running": False,
             "checked_at": "now",
         }
         self.assertEqual(
-            format_reply({"message": "服务已经停止", "data": data}), "服务已经停止"
+            format_reply({"data": data}),
+            "| 属性 | 内容 |\n| --- | --- |\n"
+            "| 服务状态 | `starting` |\n"
+            "| 正在运行 | `true` |\n"
+            "| 就绪状态 | `false` |",
+        )
+        self.assertEqual(
+            format_reply(
+                {
+                    "message": "服务正在启动",
+                    "data": {"state": "starting", "accepted": True},
+                }
+            ),
+            "服务正在启动",
         )
 
     def test_player_queries_keep_names_and_counts(self):
@@ -135,7 +148,7 @@ class ProtocolTests(unittest.TestCase):
             ),
             "| 属性 | 内容 |\n"
             "| --- | --- |\n"
-            f"| 快照 ID | `{uid}` |\n"
+            f"| ID | `{uid}` |\n"
             "| 显示名称 | 开荒 |\n"
             "| 创建时间 | 2026-12-08 17:37:20 |\n"
             "| 大小 | 0.0078 GB |\n"
@@ -158,7 +171,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn(r"| 标签 | `` `x` `` `A\|B` |", escaped)
         self.assertIn(r"| 描述 | a\|b 第二行 |", escaped)
         for value in ("", "a.zip", "abc", "5207-", "52-07", "xyz1", uid + "0"):
-            with self.assertRaises(RedstingerError):
+            with self.assertRaises(GTNHAdminError):
                 id_prefix(value)
         for rows in (
             [],
@@ -167,7 +180,7 @@ class ProtocolTests(unittest.TestCase):
             [dict(item, id=None)],
             None,
         ):
-            with self.assertRaises(RedstingerError):
+            with self.assertRaises(GTNHAdminError):
                 resolve_record({"data": {"snapshots": rows}}, "5207")
 
     def test_directory_snapshot_has_no_zip_filename(self):
@@ -192,19 +205,21 @@ class ProtocolTests(unittest.TestCase):
             "operation_id": "52074e69-6597-44e7-9c4c-19a3d3953262",
             "snapshot_id": snapshot["id"],
             "state": "failed",
-            "created_at": "2026-12-08",
-            "error": "恢复失败",
+            "created_at": "2026-12-08T17:37:20Z",
+            "error": "失败|原因\n详情",
         }
-        result = inspect_task(task)
-        self.assertNotIn("回滚", result)
-        self.assertIn("目标快照 ID", result)
-        for field in (
-            task["operation_id"],
-            snapshot["id"],
-            "2026-12-08",
-            "恢复失败",
-        ):
-            self.assertIn(field, result)
+        self.assertEqual(
+            inspect_task(task),
+            "| 属性 | 内容 |\n| --- | --- |\n"
+            f"| 任务 ID | `{task['operation_id']}` |\n"
+            "| 创建时间 | 2026-12-09 01:37:20 |\n"
+            "| 状态 | `任务失败` |\n"
+            f"| 目标快照 ID | `{snapshot['id']}` |\n"
+            "| 错误信息 | 失败\\|原因 详情 |",
+        )
+        self.assertIn(
+            "| 错误信息 | 无 |", inspect_task(dict(task, state="succeeded", error=None))
+        )
         self.assertEqual(inspect_task({"state": "idle"}), "暂无恢复任务")
 
     def test_collision_and_task_ids(self):
@@ -222,7 +237,7 @@ class ProtocolTests(unittest.TestCase):
             for x in (uid, other)
         ]
         data = {"data": {"snapshots": rows}}
-        with self.assertRaises(RedstingerError):
+        with self.assertRaises(GTNHAdminError):
             resolve_record(data, "52073e69")
         self.assertEqual(resolve_record(data, "52073e696597"), rows[0])
         output = format_reply(data)
@@ -234,7 +249,30 @@ class ProtocolTests(unittest.TestCase):
             "已提交，任务 ID 为 52073e69",
         )
 
-    def test_list_limits_only_ready_rows_and_keeps_global_id_width(self):
+    def test_snapshot_task_states(self):
+        uid = "eef4693a-3ae3-411f-af27-103c9437d398"
+        data = {"id": uid, "accepted": True}
+        self.assertEqual(
+            format_reply({"data": data, "message": "开始创建快照"}),
+            "开始创建快照（ID：eef4693a）",
+        )
+        for state in ("creating", "failed"):
+            row = {
+                "id": uid,
+                "display_name": "test",
+                "size": 0,
+                "status": state,
+                "created_at": "2026-12-08T19:37:20Z",
+            }
+            listing = {"data": {"snapshots": [row]}}
+            self.assertIn(f"| {state} |", format_reply(listing))
+            self.assertEqual(
+                format_reply(listing, snapshot_count=True), "共 0 个可用快照"
+            )
+            with self.assertRaises(GTNHAdminError):
+                resolve_delete_ids(listing, ["eef4"])
+
+    def test_list_limits_rows_and_keeps_global_id_width(self):
         items = [
             {
                 "id": f"12345678{i:024x}",
@@ -282,8 +320,8 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(format_reply({"data": {"snapshots": hidden}}), "暂无可用快照")
         self.assertEqual(
             format_reply({"data": {"snapshots": [item, *hidden]}}),
-            "| ID | 名称 | 创建时间 | 文件大小 |\n| --- | --- | --- | ---: |\n"
-            "| abc | a\\|b 存档 | 2026-12-09 03:37:20 | 0.0078 GB |",
+            "| ID | 名称 | 创建时间 | 状态 | 文件大小 |\n| --- | --- | --- | --- | ---: |\n"
+            "| abc | a\\|b 存档 | 2026-12-09 03:37:20 | ready | 0.0078 GB |",
         )
         task = {"operation_id": "xyz", "state": "succeeded"}
         self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功")
