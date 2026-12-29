@@ -119,7 +119,7 @@ class CommandTests(unittest.TestCase):
 
     def test_command_usage(self):
         for name, argument in (
-            ("snapshot restore", "SNAPSHOT_ID"),
+            ("snapshot restore", "SNAPSHOT_ID|NAME"),
             ("snapshot inspect", "[latest|SNAPSHOT_ID]"),
             ("rcon whitelist add", "PLAYER_NAME"),
         ):
@@ -164,7 +164,7 @@ class CommandTests(unittest.TestCase):
                 "snapshot restore abc",
                 "snapshot/restore",
                 "snapshot.restore",
-                {"snapshot_id": "abc"},
+                {"target": "abc"},
             ),
             (
                 "snapshot remove abc",
@@ -256,8 +256,23 @@ class CommandTests(unittest.TestCase):
         ):
             self.assertEqual(parse_command("ga snapshot update " + args), help_text)
 
+    def test_restore_name(self):
+        for text, target in [
+            ("ga snapshot restore my_backup", "my_backup"),
+            ('/ga_snapshot_restore "第一  周目"', "第一  周目"),
+            ("ga snapshot restore checkpoint-12345678", "checkpoint-12345678"),
+        ]:
+            self.assertEqual(
+                parse_command(text), (COMMANDS["snapshot restore"], {"target": target})
+            )
+        for text in ['""', '"未闭合', "a b"]:
+            self.assertEqual(
+                parse_command("ga snapshot restore " + text),
+                parse_command("ga snapshot restore help"),
+            )
+
     def test_snapshot_filename_rejected(self):
-        for name in ("restore", "inspect", "rm", "remove", "rename"):
+        for name in ("inspect", "rm", "remove", "rename"):
             for filename in ("2026-12-08-09-37-20.zip", "World  1.ZIP"):
                 self.assertIsInstance(
                     parse_command(f"/ga_snapshot_{name} {filename}"), str
@@ -288,7 +303,7 @@ class CommandTests(unittest.TestCase):
         for text, key, value in (
             ("inspect", "snapshot_id", "52073e69"),
             ("remove", "snapshot_id", "abcd"),
-            ("restore", "snapshot_id", "abcd"),
+            ("restore", "target", "abcd"),
         ):
             _cmd, params = parse_command(f"ga snapshot {text} {value}")
             self.assertEqual(params, {key: value})

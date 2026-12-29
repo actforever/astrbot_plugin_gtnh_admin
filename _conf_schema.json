@@ -115,7 +115,7 @@
                   "查询快照列表",
                   "查询快照详情",
                   "查询可用快照数量",
-                  "查询恢复任务状态",
+                  "查询恢复操作状态",
                   "创建快照",
                   "恢复快照",
                   "修改快照名称、标签和描述",
@@ -202,7 +202,7 @@
           "查询快照列表",
           "查询快照详情",
           "查询可用快照数量",
-          "查询恢复任务状态",
+          "查询恢复操作状态",
           "创建快照",
           "恢复快照",
           "修改快照名称、标签和描述",
@@ -660,7 +660,7 @@
       },
       "snapshot_status": {
         "type": "template_list",
-        "description": "最近的恢复任务",
+        "description": "最近的恢复操作",
         "default": [],
         "templates": {
           "reply": {
@@ -849,6 +849,12 @@
         "description": "迟到快照补充确认",
         "default": "",
         "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {display_name} {filename} {source} {source_name} {size} {size_mb} {size_gb}"
+      },
+      "succeeded_start_timeout": {
+        "type": "text",
+        "description": "存档已恢复，等待服务就绪超时",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {payload.snapshot_id} {payload.state}"
       },
       "succeeded_start_failed": {
         "type": "text",

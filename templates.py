@@ -84,7 +84,11 @@ def event_reply(templates, event, default):
     key = topic.removeprefix("gtnh.").replace(".", "_")
     if data.get("late"):
         key = "snapshot_late"
-    elif data.get("state") in ("succeeded_start_failed", "recovery_required"):
+    elif data.get("state") in (
+        "succeeded_start_failed",
+        "succeeded_start_timeout",
+        "recovery_required",
+    ):
         key = data["state"]
     if not templates.get(key):
         return default

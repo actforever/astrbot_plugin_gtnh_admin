@@ -37,8 +37,9 @@ _TASK_STATES = {
     "compensating": "正在还原原存档",
     "stopping_service": "正在停止服务",
     "starting_service": "正在启动服务",
+    "succeeded_start_timeout": "存档已恢复，等待服务就绪超时",
     "succeeded_start_failed": "恢复成功，但服务启动失败",
-    "failed": "任务失败",
+    "failed": "恢复失败",
     "recovery_required": "需要人工检查存档",
 }
 
@@ -57,10 +58,10 @@ def _display_width(items, key):
 
 def _task_reply(task: dict[str, Any], width: int = 8) -> str:
     if task["state"] == "idle":
-        return "暂无恢复任务"
+        return "暂无恢复记录"
     state = _TASK_STATES.get(task["state"], "状态未知")
     error = f"（{task['error']}）" if task.get("error") else ""
-    return f"任务 {_short_id(task['operation_id'], width)} {state}{error}"
+    return f"恢复操作 {_short_id(task['operation_id'], width)} {state}{error}"
 
 
 def id_prefix(value: str) -> str:
@@ -110,11 +111,18 @@ def inspect_task(task):
     if task["state"] == "idle":
         return _task_reply(task)
     created = _created_at(task) if task.get("created_at") else "无"
+    switched = task["state"] in {
+        "starting_service",
+        "succeeded",
+        "succeeded_start_timeout",
+        "succeeded_start_failed",
+    }
+    label = "临时还原点 ID" if switched else "恢复操作 ID"
     target = f"`{task['snapshot_id']}`" if task.get("snapshot_id") else "无"
     return (
         "| 属性 | 内容 |\n"
         "| --- | --- |\n"
-        f"| 任务 ID | `{task['operation_id']}` |\n"
+        f"| {label} | `{task['operation_id']}` |\n"
         f"| 创建时间 | {created} |\n"
         f"| 状态 | `{_TASK_STATES.get(task['state'], '状态未知')}` |\n"
         f"| 目标快照 ID | {target} |\n"
@@ -179,6 +187,7 @@ def format_reply(
     snapshot_limit: int | None = None,
     snapshot_offset: int = 0,
     snapshot_count: bool = False,
+    restore: bool = False,
 ) -> str:
     """指令和 LLM 工具共用文字回复，只展示查询和后续操作需要的信息。"""
     message = str(payload.get("message") or "操作成功")
@@ -226,7 +235,10 @@ def format_reply(
     if "operation_id" in data:
         if "state" in data:
             return _task_reply(data)
-        return f"{message}，任务 ID 为 {_short_id(data['operation_id'])}"
+        uid = _short_id(data["operation_id"])
+        if restore and data.get("accepted"):
+            return f"{message}（还原点 ID：{uid}）"
+        return f"{message}（操作 ID：{uid}）"
     return message
 
 

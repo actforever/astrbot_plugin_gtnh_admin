@@ -65,7 +65,7 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 | 快照管理 | `gtnh.snapshot.list` | 查询快照列表 |
 | 快照管理 | `gtnh.snapshot.inspect` | 查询指定快照详情 |
 | 快照管理 | `gtnh.snapshot.count` | 查询可用快照数量 |
-| 快照管理 | `gtnh.snapshot.status` | 查询最近恢复任务（inspect 不带 ID 或传 latest） |
+| 快照管理 | `gtnh.snapshot.status` | 查询最近恢复操作（inspect 不带 ID 或传 latest） |
 | 快照管理 | `gtnh.snapshot.create` | 创建快照 |
 | 快照管理 | `gtnh.snapshot.restore` | 恢复快照 |
 | 快照管理 | `gtnh.snapshot.update` | 更新快照名称、标签和描述 |
@@ -139,12 +139,13 @@ AstrBot 管理员可用 /ga session 或 /ga_session 查询当前会话的 unifie
 /ga snapshot count
 /ga snapshot inspect [latest|SNAPSHOT_ID]
 /ga snapshot rename SNAPSHOT_ID NAME
-/ga snapshot restore SNAPSHOT_ID
+/ga snapshot restore SNAPSHOT_ID|NAME
+/ga snapshot restore "第一 周目"
 /ga snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
 /ga snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
 ```
 
-`/ga snapshot create -n 开荒纪念` 或 `/ga_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格、可重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，按 UUID 绑定名称，完成日志缺失时也可通过文件校验登记。省略名称时显示去掉 `.zip` 后的随机 ID。目录名称保持不变。同名快照请按创建时间和 ID 区分。
+`/ga snapshot create -n 开荒纪念` 或 `/ga_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格，不能重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，按 UUID 绑定名称，完成日志缺失时也可通过文件校验登记。省略名称时显示去掉 `.zip` 后的随机 ID。重命名、更新名称和创建都检查重名，包括创建中的快照。
 
 创建和更新都支持 `-n/--name`、`--tags` 和 `-d/--description`，选项顺序不限。描述最多 500 个字符。标签用逗号分隔，自动去重。更新至少提供一项，未指定的字段保持不变，指定标签会替换整组。`--tags ""` 清空标签，`-d ""` 清空描述。
 
@@ -174,7 +175,7 @@ AstrBot 管理员可用 /ga session 或 /ga_session 查询当前会话的 unifie
 
 页码和每页条数为正整数，跳过条数为非负整数。每次查询都按最新列表计算，新增或删除快照可能改变页内位置。恢复和删除前请核对快照 ID。
 
-文件大小以 GB 计。所有快照操作仅接受唯一的短 ID（至少 4 位）或完整 UUID。使用 `/ga snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，文件名和显示名称均不能用于定位快照。省略 ID 或使用 `latest` 时，以表格显示最近恢复任务的 ID、创建时间（北京时间）、状态、目标快照 ID 和错误信息。rename 仅修改显示名称，可包含空格。
+文件大小以 GB 计。快照操作接受唯一的短 ID（至少 4 位）或完整 UUID。restore 还可传唯一显示名称，含空格时用引号包裹。历史重名或名称和短 ID 匹配不同快照时请使用完整 UUID。请同步更新后端以支持 target 参数。使用 `/ga snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，inspect 仍只按 ID 定位快照。省略 ID 或使用 `latest` 时，以表格显示最近恢复操作的 ID、创建时间（北京时间）、状态、目标快照 ID 和错误信息。rename 仅修改显示名称，可包含空格。
 
 恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 update。
 
@@ -219,6 +220,7 @@ AstrBot 中完成。
 
 - 打开「向操作发起会话反馈结果」后，启动、停止、重启、创建和恢复快照会按操作 ID 向原会话反馈。普通查询不会订阅会话。关闭该选项后仅按固定订阅发送。
 - AstrBot 管理员在目标群或私聊发送 /ga session，将完整会话标识填入固定订阅的目标列表。选择事件并保存。订阅本身不授予命令权限，订阅者可以看到快照名称等信息，请确认接收范围。QQ 平台需允许机器人主动发言。
+- 在线恢复等待就绪超时时，gtnh.snapshot.restore_failed 携带 succeeded_start_timeout。原会话继续等待同一次启动的 gtnh.snapshot.restored 补确认。固定目标若需两条通知，请同时订阅这两类事件。
 - 游戏群可订阅 gtnh.server.started 和 gtnh.server.stopping，管理群可订阅 gtnh.server.crashed、gtnh.server.unconfirmed、gtnh.snapshot.failed 和 gtnh.snapshot.restore_failed。备份来源默认只选 manual，需接收自动备份时勾选 auto。该筛选仅用于固定备份通知。
 - 同一事件的相同目标合并，按会话顺序每轮最多一条，全局每轮最多处理 10 个目标。单次发送超时 15 秒，失败后按 10、20、40、80 秒退避重试。发送成功表示平台适配器接受请求，不保证最终送达。投递后进程在保存前异常退出可能重复发送。
 - 插件 KV 按后端地址保存游标、队列和最多 7 天的操作关联。仅发送最近一小时的消息，队列达到 200 条暂停入队。数据库重建或游标过期会记录告警并跳至最新游标。快照超时后仍保留关联，迟到文件可补充确认。历史 ZIP 和直接导入的文件不推送。
@@ -277,4 +279,4 @@ ID：{short_id} · {source_name} · {size_gb} GB
 完成时间：{created_at}
 ```
 
-事件支持 `{event_type}`、`{event_id}`、`{resource_id}`、`{created_at}`（北京时间）及 `{payload.display_name}` 等载荷字段。恢复事件的 `{id}` 指向目标快照，`{resource_id}` 指向恢复任务。迟到补登、恢复后启动失败和需要人工检查分别使用单独的模板，留空保留原警示。
+事件支持 `{event_type}`、`{event_id}`、`{resource_id}`、`{created_at}`（北京时间）及 `{payload.display_name}` 等载荷字段。恢复事件的 `{id}` 指向目标快照，`{resource_id}` 指向恢复操作。提交时预留的 ID 在存档切换成功后也用作临时还原点（checkpoint）的 ID，可用 `/ga snapshot inspect ID` 查看。若在切换前失败，则不会生成还原点。迟到补登、恢复后启动失败和需要人工检查分别使用单独的模板，留空保留原警示。

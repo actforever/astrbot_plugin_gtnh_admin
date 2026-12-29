@@ -211,16 +211,42 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(
             inspect_task(task),
             "| 属性 | 内容 |\n| --- | --- |\n"
-            f"| 任务 ID | `{task['operation_id']}` |\n"
+            f"| 恢复操作 ID | `{task['operation_id']}` |\n"
             "| 创建时间 | 2026-12-09 01:37:20 |\n"
-            "| 状态 | `任务失败` |\n"
+            "| 状态 | `恢复失败` |\n"
             f"| 目标快照 ID | `{snapshot['id']}` |\n"
             "| 错误信息 | 失败\\|原因 详情 |",
         )
         self.assertIn(
             "| 错误信息 | 无 |", inspect_task(dict(task, state="succeeded", error=None))
         )
-        self.assertEqual(inspect_task({"state": "idle"}), "暂无恢复任务")
+        self.assertEqual(inspect_task({"state": "idle"}), "暂无恢复记录")
+
+        for state in (
+            "starting_service",
+            "succeeded",
+            "succeeded_start_timeout",
+            "succeeded_start_failed",
+        ):
+            self.assertIn(
+                f"| 临时还原点 ID | `{task['operation_id']}` |",
+                inspect_task(dict(task, state=state, error=None)),
+            )
+
+    def test_restore_reserved_id(self):
+        payload = {
+            "message": "已提交恢复操作",
+            "data": {
+                "operation_id": "5629602d-abcd",
+                "accepted": True,
+                "in_progress": True,
+            },
+        }
+        self.assertEqual(
+            format_reply(payload, restore=True),
+            "已提交恢复操作（还原点 ID：5629602d）",
+        )
+        self.assertNotIn("还原点", format_reply(payload))
 
     def test_collision_and_task_ids(self):
         uid = "52073e69-6597-44e7-9c4c-19a3d3953262"
@@ -246,7 +272,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn("52073e691234", output)
         self.assertEqual(
             format_reply({"message": "已提交", "data": {"operation_id": uid}}),
-            "已提交，任务 ID 为 52073e69",
+            "已提交（操作 ID：52073e69）",
         )
 
     def test_snapshot_task_states(self):
@@ -324,7 +350,7 @@ class ProtocolTests(unittest.TestCase):
             "| abc | a\\|b 存档 | 2026-12-09 03:37:20 | ready | 0.0078 GB |",
         )
         task = {"operation_id": "xyz", "state": "succeeded"}
-        self.assertEqual(format_reply({"data": task}), "任务 xyz 恢复成功")
+        self.assertEqual(format_reply({"data": task}), "恢复操作 xyz 恢复成功")
 
 
 if __name__ == "__main__":

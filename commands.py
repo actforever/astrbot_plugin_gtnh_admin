@@ -37,7 +37,7 @@ COMMANDS = {
     ),
     "snapshot create": Command("gtnh.snapshot.create", "snapshot/create", "POST"),
     "snapshot restore": Command(
-        "gtnh.snapshot.restore", "snapshot/restore", "POST", "snapshot_id"
+        "gtnh.snapshot.restore", "snapshot/restore", "POST", "target"
     ),
     "snapshot update": Command(
         "gtnh.snapshot.update", "snapshot/metadata", "POST", "snapshot_id"
@@ -90,15 +90,16 @@ DESCRIPTIONS = {
     "server cleanup": "清理已停止服务的资源，未挂载的数据和本地日志可能丢失",
     "snapshot list": "默认列出最近 5 个快照，别名 `ga snapshots`、`ga snapshot ls`",
     "snapshot count": "查询可用快照总数",
-    "snapshot inspect": "查看快照详情，省略参数查看最近恢复任务",
+    "snapshot inspect": "查看快照详情，省略参数查看最近恢复操作",
     "snapshot create": "创建快照",
-    "snapshot restore": "恢复指定快照，自动保存当前进度",
+    "snapshot restore": "按唯一显示名称或 ID 恢复快照，自动保存当前进度",
     "snapshot update": "更新快照的显示名称、标签或描述",
     "snapshot rename": "修改快照显示名称，等同于 snapshot update ID -n NAME",
     "snapshot remove": "永久删除一个或多个快照，别名 `ga snapshot rm`",
 }
 
 ARGUMENTS = {
+    "snapshot restore": "SNAPSHOT_ID|NAME",
     "snapshot create": "[-n NAME] [--tags TAG1,TAG2] [-d DESC]",
     "snapshot update": "SNAPSHOT_ID [-n NAME] [--tags TAG1,TAG2] [-d DESC]",
     "server logs": "[-n N] [-s N] [-p PAGE]",
@@ -166,10 +167,12 @@ def command_help(name: str) -> str:
     text = f"命令用法：\n\n- `ga {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     if name in ("snapshot create", "snapshot update"):
         text += (
-            "\n\n- `-n`、`--name`：显示名称，最多 80 字符"
+            "\n\n- `-n`、`--name`：显示名称，最多 80 字符，不能重名"
             '\n- `--tags "TAG1,TAG2"`：用逗号分隔，替换全部标签'
             "\n- `-d`、`--description`：描述，最多 500 字符"
         )
+    if name == "snapshot restore":
+        text += '\n\n名称含空格时加引号，例如 `ga snapshot restore "第一 周目"`。重名时请使用 ID。'
     if name == "snapshot list":
         text += (
             "\n\n选项：\n\n- `-n N`、`--lines N`：每页条数，默认 5"
@@ -327,6 +330,18 @@ def parse_command(
         not words or (len(words) == 1 and words[0].lower() == "latest")
     ):
         return SNAPSHOT_STATUS, None
+    if name == "snapshot restore":
+        if not words:
+            return command_help(name)
+        raw = message.split(maxsplit=3)[-1]
+        if raw.startswith(('"', "'")):
+            try:
+                words = shlex.split(raw)
+            except ValueError:
+                return command_help(name)
+        if len(words) != 1 or not words[0].strip():
+            return command_help(name)
+        return command, {"target": words[0].strip()}
     if command.argument == "snapshot_id":
         ids = words[:1] if name == "snapshot rename" else words
         if any(not re.fullmatch(r"[0-9A-Fa-f-]+", value) for value in ids):

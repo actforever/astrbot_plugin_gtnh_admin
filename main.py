@@ -304,7 +304,12 @@ class GTNHAdminPlugin(Star):
                 result = await self.notifications.submit(event, send)
             else:
                 result = await send()
-            return command_reply(templates, key, result, format_reply(result))
+            return command_reply(
+                templates,
+                key,
+                result,
+                format_reply(result, restore=command.path == "snapshot/restore"),
+            )
         except GTNHAdminError as exc:
             if exc.payload is not None:
                 return command_reply(templates, key, exc.payload, str(exc))
@@ -408,7 +413,7 @@ class GTNHAdminPlugin(Star):
 
     @_tool("gtnh_admin_snapshot_status", SNAPSHOT_STATUS)
     def snapshot_status_tool(self, event: AstrMessageEvent):
-        """查询 GTNH 最近一次恢复任务的状态。"""
+        """查询 GTNH 最近一次恢复操作的状态。"""
 
     @_tool("gtnh_admin_snapshot_inspect", COMMANDS["snapshot inspect"])
     def snapshot_inspect_tool(self, event: AstrMessageEvent, snapshot_id):
@@ -459,9 +464,11 @@ class GTNHAdminPlugin(Star):
         """仅在用户明确指定目标并要求恢复时回档 GTNH 服务，可能导致停服。
 
         Args:
-            snapshot_id(string): 用户指定的快照 UUID 或至少 4 位的唯一 ID 前缀。
+            snapshot_id(string): 用户指定的唯一显示名称、快照 UUID 或至少 4 位的唯一 ID 前缀。
         """
-        return _target(snapshot_id)
+        if not isinstance(snapshot_id, str) or not snapshot_id.strip():
+            raise ValueError
+        return {"target": snapshot_id.strip()}
 
     @_tool("gtnh_admin_snapshot_delete", COMMANDS["snapshot remove"])
     def snapshot_delete_tool(self, event: AstrMessageEvent, snapshot_id):

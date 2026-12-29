@@ -40,7 +40,11 @@ def render(event):
     text = LABELS[topic]
     if data.get("late"):
         text = "快照已补充确认"
-    if data.get("state") == "succeeded_start_failed":
+    if data.get("late_start"):
+        text = "存档已恢复，服务已就绪"
+    elif data.get("state") == "succeeded_start_timeout":
+        text = "存档已恢复，等待服务就绪超时"
+    elif data.get("state") == "succeeded_start_failed":
         text = "存档已恢复，服务启动失败"
     elif data.get("state") == "recovery_required":
         text = "存档切换未确认，请人工检查"
@@ -127,7 +131,10 @@ class Notifications:
             origin = state["origins"].get(uid)
             if origin and self.options.get("reply_to_origin", True):
                 origins.add(origin[0])
-            if topic != "gtnh.snapshot.failed":
+            if (
+                topic != "gtnh.snapshot.failed"
+                and data.get("state") != "succeeded_start_timeout"
+            ):
                 state["origins"].pop(uid, None)
         stamp = datetime.fromisoformat(event["created_at"])
         if stamp.tzinfo is None:

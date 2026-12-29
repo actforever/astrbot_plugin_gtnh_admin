@@ -129,6 +129,30 @@ class NotificationTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.plugin.send_notification.await_count, 2)
         self.assertIn("启动失败", self.plugin.send_notification.await_args.args[1])
 
+    async def test_restore_late_start_receipt(self):
+        await self.n.load()
+        self.n.state["origins"] = {"task": ["one", 9999999999]}
+        self.page(
+            [
+                event(
+                    501, "gtnh.snapshot.restore_failed", state="succeeded_start_timeout"
+                )
+            ],
+            501,
+        )
+        await self.n.poll()
+        await self.n.deliver()
+        self.assertIn(
+            "等待服务就绪超时", self.plugin.send_notification.await_args.args[1]
+        )
+        self.page(
+            [event(502, "gtnh.snapshot.restored", state="succeeded", late_start=1)], 502
+        )
+        await self.n.poll()
+        await self.n.deliver()
+        self.assertIn("服务已就绪", self.plugin.send_notification.await_args.args[1])
+        self.assertFalse(self.n.state["origins"])
+
     def test_schema(self):
         cfg = json.loads(
             (Path(__file__).parents[1] / "_conf_schema.json").read_text(encoding="utf8")

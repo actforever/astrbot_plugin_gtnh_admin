@@ -259,6 +259,8 @@ class SemanticTests(IsolatedAsyncioTestCase):
             path = command.path
             if path in ("snapshot/inspect", "snapshot/count"):
                 path = "snapshot/list"
+            if path == "snapshot/restore":
+                self.assertEqual(last.kwargs["params"], {"target": "5207"})
             self.assertEqual(last.args[0], "/api/v1/" + path)
             self.assertEqual(last.kwargs.get("method", "GET"), command.method)
             self.plugin._request.reset_mock()
