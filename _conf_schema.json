@@ -210,5 +210,106 @@
         ]
       }
     }
+  },
+  "notifications": {
+    "type": "object",
+    "description": "消息通知",
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": "启用主动通知",
+        "default": false
+      },
+      "poll_interval": {
+        "type": "int",
+        "description": "轮询间隔（秒）",
+        "default": 5,
+        "slider": {
+          "min": 1,
+          "max": 60,
+          "step": 1
+        }
+      },
+      "reply_to_origin": {
+        "type": "bool",
+        "description": "向操作发起会话反馈结果",
+        "default": true
+      },
+      "rules": {
+        "type": "template_list",
+        "description": "固定订阅",
+        "default": [],
+        "templates": {
+          "subscription": {
+            "name": "会话订阅",
+            "display_item": "label",
+            "items": {
+              "label": {
+                "type": "string",
+                "description": "备注",
+                "default": ""
+              },
+              "enabled": {
+                "type": "bool",
+                "description": "启用规则",
+                "default": true
+              },
+              "targets": {
+                "type": "list",
+                "description": "目标会话标识",
+                "default": [],
+                "hint": "在目标会话使用 /ga session，每项填写一个完整标识。"
+              },
+              "events": {
+                "type": "list",
+                "description": "订阅事件",
+                "render_type": "checkbox",
+                "default": [],
+                "options": [
+                  "gtnh.server.starting",
+                  "gtnh.server.started",
+                  "gtnh.server.stopping",
+                  "gtnh.server.stopped",
+                  "gtnh.server.crashed",
+                  "gtnh.server.unconfirmed",
+                  "gtnh.snapshot.created",
+                  "gtnh.snapshot.failed",
+                  "gtnh.snapshot.restored",
+                  "gtnh.snapshot.restore_failed"
+                ],
+                "labels": [
+                  "服务正在启动",
+                  "服务已启动",
+                  "服务正在停止",
+                  "服务已停止",
+                  "服务异常退出",
+                  "服务操作结果未确认，请检查服务状态",
+                  "快照创建完成",
+                  "快照创建超时",
+                  "快照恢复完成",
+                  "快照恢复失败"
+                ]
+              },
+              "sources": {
+                "type": "list",
+                "description": "备份来源",
+                "render_type": "checkbox",
+                "default": [
+                  "manual"
+                ],
+                "options": [
+                  "manual",
+                  "auto"
+                ],
+                "labels": [
+                  "手动",
+                  "自动"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

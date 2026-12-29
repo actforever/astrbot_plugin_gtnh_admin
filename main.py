@@ -1,7 +1,9 @@
 """gtnh-admin 的 AstrBot HTTP 适配插件。"""
 
+import asyncio
 import json
 import re
+from contextlib import suppress
 from copy import copy
 from functools import wraps
 from typing import Any
@@ -14,6 +16,7 @@ from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
 
 from .commands import ALIASES, COMMANDS, SNAPSHOT_STATUS, parse_command
+from .notifications import OPERATIONS, Notifications
 from .policy import allowed, migrate_access, semantic_enabled
 from .protocol import (
     GTNHAdminError,
@@ -97,6 +100,30 @@ class GTNHAdminPlugin(Star):
         self.config = config
         if migrate_access(config.get("access", {})):
             config.save_config()
+
+    notifications = None
+    notification_task = None
+
+    async def initialize(self):
+        if (
+            self.config.get("notifications", {}).get("enabled")
+            and self.notification_task is None
+        ):
+            self.notifications = Notifications(self)
+            self.notification_task = asyncio.create_task(self.notifications.run())
+
+    async def terminate(self):
+        if self.notification_task is not None:
+            self.notification_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self.notification_task
+            self.notification_task = None
+            self.notifications = None
+
+    async def send_notification(self, target, text):
+        from astrbot.api.event import MessageChain
+
+        return await self.context.send_message(target, MessageChain().message(text))
 
     def _sender_id(self, event: AstrMessageEvent) -> str:
         sender = event.get_sender_id()
@@ -209,9 +236,19 @@ class GTNHAdminPlugin(Star):
                         return "已重命名快照"
                     return "已更新快照"
                 params = {"snapshot_id": item["id"]}
-            return format_reply(
-                await self._request(path, method=method, params=params, body=body)
-            )
+
+            async def send():
+                return await self._request(
+                    path, method=method, params=params, body=body
+                )
+
+            if (
+                self.notifications
+                and command.path in OPERATIONS
+                and self.notifications.options.get("reply_to_origin", True)
+            ):
+                return format_reply(await self.notifications.submit(event, send))
+            return format_reply(await send())
         except GTNHAdminError as exc:
             return str(exc)
         except TimeoutError:

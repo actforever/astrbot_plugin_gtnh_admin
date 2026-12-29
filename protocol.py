@@ -232,6 +232,8 @@ def format_reply(
                 *rows,
             ]
         )
+    if "operation_id" in data and "in_progress" in data and "state" in data:
+        return message
     if "operation_id" in data:
         if "state" in data:
             return _task_reply(data)
