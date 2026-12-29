@@ -311,5 +311,557 @@
         }
       }
     }
+  },
+  "command_templates": {
+    "type": "object",
+    "description": "全局命令回复模板",
+    "items": {
+      "server_status": {
+        "type": "template_list",
+        "description": "服务状态",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.state} {data.running} {data.ready} {data.checked_at}"
+              }
+            }
+          }
+        }
+      },
+      "server_logs": {
+        "type": "template_list",
+        "description": "服务日志",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.lines} {data.lines[0]}。使用 {default} 保留代码块。"
+              }
+            }
+          }
+        }
+      },
+      "server_start": {
+        "type": "template_list",
+        "description": "启动服务",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.state} {data.accepted} {data.in_progress}，提交成功时另有 {data.operation_id}"
+              }
+            }
+          }
+        }
+      },
+      "server_stop": {
+        "type": "template_list",
+        "description": "停止服务",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.state} {data.accepted} {data.in_progress}，提交成功时另有 {data.operation_id}"
+              }
+            }
+          }
+        }
+      },
+      "server_restart": {
+        "type": "template_list",
+        "description": "重启服务",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.state} {data.accepted} {data.in_progress}，提交成功时另有 {data.operation_id}"
+              }
+            }
+          }
+        }
+      },
+      "server_cleanup": {
+        "type": "template_list",
+        "description": "清理服务",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.removed}"
+              }
+            }
+          }
+        }
+      },
+      "rcon_list": {
+        "type": "template_list",
+        "description": "在线玩家",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.online_count} {data.max_players} {data.players} {data.players[0]}"
+              }
+            }
+          }
+        }
+      },
+      "rcon_whitelist": {
+        "type": "template_list",
+        "description": "白名单",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.count} {data.players} {data.players[0]}"
+              }
+            }
+          }
+        }
+      },
+      "rcon_whitelist_add": {
+        "type": "template_list",
+        "description": "加入白名单",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.player_name} {data.whitelisted} {data.changed} {data.response}"
+              }
+            }
+          }
+        }
+      },
+      "rcon_whitelist_remove": {
+        "type": "template_list",
+        "description": "移出白名单",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.player_name} {data.whitelisted} {data.changed} {data.response}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_list": {
+        "type": "template_list",
+        "description": "快照列表",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{rows} 按下方模板渲染当前页。{data.count} 可显示总数，{page_count} 本页条数，{data.snapshots[0].display_name} 本页首项名称。"
+              },
+              "snapshot_row": {
+                "type": "text",
+                "description": "快照列表每行",
+                "default": "",
+                "hint": "列表使用 {rows} 时生效。{index} 序号，{data.id} {short_id} {data.display_name} {data.status} {data.size} {size_gb} {size_mb} {data.created_at} {local_time}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_count": {
+        "type": "template_list",
+        "description": "可用快照总数",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.count} 只统计 ready。"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_inspect": {
+        "type": "template_list",
+        "description": "快照详情",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.id} {short_id} {data.display_name} {data.filename} {data.description} {data.tags} {data.status} {data.source} {source_name} {size_gb} {size_mb} {local_time}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_metadata": {
+        "type": "template_list",
+        "description": "更新快照",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.id} {short_id} {data.display_name} {data.filename} {data.description} {data.tags} {data.status} {data.source} {source_name} {size_gb} {size_mb} {local_time}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_status": {
+        "type": "template_list",
+        "description": "最近的恢复任务",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.operation_id} {data.snapshot_id} {data.state} {data.error} {data.step} {data.restart_after} {data.created_at}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_create": {
+        "type": "template_list",
+        "description": "提交快照创建",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.accepted}，新任务另有 {data.id} {short_id}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_restore": {
+        "type": "template_list",
+        "description": "提交快照恢复",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.operation_id} {data.accepted} {data.in_progress}"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_delete": {
+        "type": "template_list",
+        "description": "删除快照",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。此接口不返回快照对象。"
+              }
+            }
+          }
+        }
+      },
+      "snapshot_rename": {
+        "type": "template_list",
+        "description": "重命名快照",
+        "default": [],
+        "templates": {
+          "reply": {
+            "name": "按业务码回复",
+            "display_item": "code",
+            "items": {
+              "code": {
+                "type": "int",
+                "description": "业务码（0 表示成功）",
+                "default": 0
+              },
+              "template": {
+                "type": "text",
+                "description": "回复模板",
+                "default": "",
+                "hint": "通用变量 {message} {code} {default}。{data.id} {short_id} {data.display_name} {data.filename} {data.description} {data.tags} {data.status} {data.source} {source_name} {size_gb} {size_mb} {local_time}"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "event_templates": {
+    "type": "object",
+    "description": "全局主动通知模板",
+    "items": {
+      "server_starting": {
+        "type": "text",
+        "description": "服务正在启动",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{payload.operation_ids}"
+      },
+      "server_started": {
+        "type": "text",
+        "description": "服务已启动",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{payload.operation_ids}"
+      },
+      "server_stopping": {
+        "type": "text",
+        "description": "服务正在停止",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{payload.operation_ids}"
+      },
+      "server_stopped": {
+        "type": "text",
+        "description": "服务已停止",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{payload.operation_ids}"
+      },
+      "server_crashed": {
+        "type": "text",
+        "description": "服务异常退出",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{payload.operation_ids}"
+      },
+      "server_unconfirmed": {
+        "type": "text",
+        "description": "服务操作结果未确认，请检查服务状态",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。"
+      },
+      "snapshot_created": {
+        "type": "text",
+        "description": "快照创建完成",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {display_name} {filename} {source} {source_name} {size} {size_mb} {size_gb}"
+      },
+      "snapshot_failed": {
+        "type": "text",
+        "description": "快照创建超时",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {display_name} {filename} {source} {source_name}"
+      },
+      "snapshot_restored": {
+        "type": "text",
+        "description": "快照恢复完成",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {payload.snapshot_id} {payload.state}"
+      },
+      "snapshot_restore_failed": {
+        "type": "text",
+        "description": "快照恢复失败",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {payload.snapshot_id} {payload.state}"
+      },
+      "snapshot_late": {
+        "type": "text",
+        "description": "迟到快照补充确认",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {display_name} {filename} {source} {source_name} {size} {size_mb} {size_gb}"
+      },
+      "succeeded_start_failed": {
+        "type": "text",
+        "description": "恢复成功但启动失败",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {payload.snapshot_id} {payload.state}"
+      },
+      "recovery_required": {
+        "type": "text",
+        "description": "恢复需要人工检查",
+        "default": "",
+        "hint": "通用变量 {default} {event_id} {event_type} {resource_id} {created_at}。{id} {short_id} {payload.snapshot_id} {payload.state}"
+      }
+    }
   }
 }

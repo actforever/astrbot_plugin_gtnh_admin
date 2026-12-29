@@ -74,6 +74,118 @@ class SemanticTests(IsolatedAsyncioTestCase):
             self.handlers["gtnh_admin_" + tool](self.plugin, self.event, **kwargs)
         )
 
+    async def test_global_templates_shared_by_commands_and_tools(self):
+        self.plugin.config["command_templates"] = {
+            "rcon_list": [
+                {
+                    "code": 0,
+                    "template": "**{data.online_count}/{data.max_players}**\n{data.players} · {data.players[0]}",
+                }
+            ],
+        }
+        self.plugin._request.return_value = {
+            "code": 0,
+            "message": "ok",
+            "data": {"online_count": 2, "max_players": 10, "players": ["A", "B"]},
+        }
+        self.event.get_message_str = lambda: "/ga list"
+        expected = "**2/10**\nA、B · A"
+        self.assertEqual(await anext(self.plugin.ga(self.event)), expected)
+        self.assertEqual(await self.call("players"), expected)
+        self.plugin.config["access"]["rules"] = []
+        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
+
+    async def test_error_template_keeps_backend_error_separate(self):
+        self.plugin.config["command_templates"] = {
+            "server_start": [
+                {"code": 0, "template": "成功"},
+                {"code": 1103, "template": "[{code}] {message} {data.reason}"},
+            ],
+            "server_stop": [{"code": 1103, "template": "停止失败"}],
+        }
+        self.event.get_message_str = lambda: "/ga server start"
+        for status, code, expected in [
+            (200, 1103, "[1103] 维护中 busy"),
+            (200, 1104, "维护中"),
+            (409, 1103, "维护中"),
+            (502, 1103, "维护中"),
+            (302, 0, "维护中"),
+            (200, False, "维护中"),
+        ]:
+            with self.assertRaises(self.module.GTNHAdminError) as err:
+                self.module.parse_response(
+                    status,
+                    {"code": code, "message": "维护中", "data": {"reason": "busy"}},
+                )
+            self.plugin._request.side_effect = err.exception
+            self.assertEqual(await anext(self.plugin.ga(self.event)), expected)
+        self.plugin._request.side_effect = TimeoutError
+        self.assertEqual(await anext(self.plugin.ga(self.event)), "服务请求超时")
+
+    async def test_preflight_failure_does_not_send_delete(self):
+        self.plugin.config["command_templates"] = {
+            "snapshot_delete": [{"code": 1204, "template": "删除中止 {message}"}],
+            "snapshot_list": [{"code": 1204, "template": "查询失败"}],
+        }
+        self.event.get_message_str = lambda: "/ga snapshot rm 01234567"
+        with self.assertRaises(self.module.GTNHAdminError) as err:
+            self.module.parse_response(
+                200, {"code": 1204, "message": "存储不可用", "data": None}
+            )
+        self.plugin._request.side_effect = err.exception
+        self.assertEqual(await anext(self.plugin.ga(self.event)), "删除中止 存储不可用")
+        self.plugin._request.assert_awaited_once_with("/api/v1/snapshot/list")
+
+    async def test_snapshot_templates_respect_page_and_count(self):
+        self.plugin.config["command_templates"] = {
+            "snapshot_list": [
+                {
+                    "code": 0,
+                    "template": "{page_count}/{data.count} {data.snapshots[0].display_name}\n{rows}",
+                    "snapshot_row": "{index}. {short_id} {data.status} {size_gb}",
+                }
+            ],
+            "snapshot_count": [{"code": 0, "template": "可用 {data.count}"}],
+            "snapshot_inspect": [
+                {
+                    "code": 0,
+                    "template": "{data.display_name} {data.tags} {source_name} {local_time}",
+                }
+            ],
+            "snapshot_rename": [{"code": 0, "template": "更新 {data.display_name}"}],
+        }
+        rows = [
+            {
+                "id": f"{i:08x}-6597-44e7-9c4c-19a3d3953262",
+                "display_name": f"row{i}",
+                "filename": "test.zip",
+                "size": 10**9,
+                "tags": ["one", "two"],
+                "created_at": "2026-12-08T19:37:20Z",
+                "status": status,
+                "source": "manual",
+            }
+            for i, status in enumerate(["ready", "creating", "failed"])
+        ]
+        self.plugin._request.return_value = {"code": 0, "data": {"snapshots": rows}}
+
+        async def ask(args):
+            self.event.get_message_str = lambda: "/ga snapshot " + args
+            return await anext(self.plugin.ga(self.event))
+
+        self.assertEqual(
+            await ask("list -n 1 -p 2"), "1/3 row1\n2. 00000001 creating 1.0000"
+        )
+        self.assertEqual(await ask("count"), "可用 1")
+        self.assertEqual(
+            await ask("inspect 00000001"), "row1 one、two 手动备份 2026-12-09 03:37:20"
+        )
+        self.plugin._request.side_effect = [
+            self.plugin._request.return_value,
+            {"code": 0, "data": {"display_name": "new"}},
+        ]
+        self.assertEqual(await ask("rename 00000000 new"), "更新 new")
+
     async def test_all_tools_enforce_both_gates(self):
         self.assertEqual(set(self.handlers), set(self.module.TOOLS))
         self.assertCountEqual(
@@ -130,7 +242,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
 
         async def request(path, **kwargs):
             if path.endswith("/snapshot/list"):
-                return {"data": {"snapshots": [item]}}
+                return {"code": 0, "data": {"snapshots": [item]}}
             return {"data": {"state": "idle"}, "message": "ok"}
 
         self.plugin._request.side_effect = request

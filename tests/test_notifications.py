@@ -72,6 +72,21 @@ class NotificationTests(IsolatedAsyncioTestCase):
         self.assertEqual(self.plugin.send_notification.await_args.args[0], "one")
         self.assertFalse(other.state["queue"])
 
+    async def test_shared_template_is_rendered_once_before_delivery(self):
+        self.plugin.config["event_templates"] = {
+            "snapshot_created": "{display_name} {event_id}"
+        }
+        await self.n.load()
+        self.n.state["origins"]["task"] = ["one", 9999999999]
+        self.page([event(501, source="manual", display_name="world")], 501)
+        await self.n.poll()
+        self.plugin.config["event_templates"]["snapshot_created"] = "changed"
+        await self.n.deliver()
+        self.assertEqual(
+            [c.args for c in self.plugin.send_notification.await_args_list],
+            [("one", "world 501"), ("two", "world 501")],
+        )
+
     async def test_origin_failure_then_late_and_stream_reset(self):
         await self.n.load()
         self.n.state["origins"]["task"] = ["private", 9999999999]

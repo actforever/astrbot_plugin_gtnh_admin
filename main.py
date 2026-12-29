@@ -27,7 +27,10 @@ from .protocol import (
     parse_response,
     resolve_delete_ids,
     resolve_record,
+    snapshot_page,
+    snapshot_table,
 )
+from .templates import command_reply, command_rule, fields, render
 
 TOOLS = {}
 
@@ -159,6 +162,7 @@ class GTNHAdminPlugin(Star):
                 f"{base_url}{path}",
                 params=params,
                 json=body,
+                allow_redirects=False,
                 headers={"Accept": "application/json", "X-Trace-ID": trace_id},
             ) as response,
         ):
@@ -183,9 +187,42 @@ class GTNHAdminPlugin(Star):
                 tools.remove_tool(name)
         req.func_tool = tools
 
+    def _listing(self, response, limit=None, offset=0):
+        templates = command_rule(
+            self.config.get("command_templates", {}), "snapshot_list", response["code"]
+        )
+        items, total, width = snapshot_page(response["data"], limit, offset)
+        default = snapshot_table(items, total, width)
+        if not items or not templates.get("template"):
+            return default
+        columns = ("id", "display_name", "size", "status", "created_at")
+        items = [{k: item[k] for k in columns} for item in items]
+        rows = []
+        for i, item in enumerate(items):
+            values = {"data": item, "index": offset + i + 1, **fields(item, width)}
+            row = render(
+                templates,
+                "snapshot_row",
+                values["short_id"] + " · " + item["status"],
+                values,
+            )
+            rows.append(row)
+        values = {
+            **response,
+            "data": {"snapshots": items, "count": total},
+            "page_count": len(items),
+        }
+        return render(templates, "template", default, values, rows="\n".join(rows))
+
     async def _invoke(self, event, command, params=None):
         capability = command.capability
         path = f"/api/v1/{command.path}"
+        templates = self.config.get("command_templates", {})
+        key = (
+            "snapshot_rename"
+            if command is COMMANDS["snapshot rename"]
+            else command.path.replace("/", "_")
+        )
         method = command.method
         body = None
         if not self._can_use(event, capability):
@@ -193,28 +230,41 @@ class GTNHAdminPlugin(Star):
         try:
             if path == "/api/v1/snapshot/create" and params:
                 body, params = params, None
-            if path == "/api/v1/snapshot/list" and params:
+            if path == "/api/v1/snapshot/list":
+                if not params:
+                    return self._listing(await self._request(path))
                 try:
                     limit = int(params["lines"])
                     skip = int(params.get("skip", "0"))
                     page = int(params.get("page", "1"))
                 except ValueError:
                     return "快照分页参数过大"
-                return format_reply(
-                    await self._request(path),
-                    snapshot_limit=limit,
-                    snapshot_offset=skip + (page - 1) * limit,
+                return self._listing(
+                    await self._request(path), limit, skip + (page - 1) * limit
                 )
             if path == "/api/v1/snapshot/count":
                 listing = await self._request("/api/v1/snapshot/list")
-                return format_reply(listing, snapshot_count=True)
+                count = sum(
+                    row.get("status") == "ready" for row in listing["data"]["snapshots"]
+                )
+                return command_reply(
+                    templates,
+                    key,
+                    {**listing, "data": {"count": count}},
+                    f"共 {count} 个可用快照",
+                )
             if path == "/api/v1/snapshot/status":
                 latest = await self._request(path)
-                return inspect_task(latest["data"])
+                return command_reply(
+                    templates, key, latest, inspect_task(latest["data"])
+                )
             if path == "/api/v1/snapshot/inspect":
                 prefix = id_prefix(params["snapshot_id"])
                 listing = await self._request("/api/v1/snapshot/list")
-                return inspect_snapshot(resolve_record(listing, prefix))
+                item = resolve_record(listing, prefix)
+                return command_reply(
+                    templates, key, {**listing, "data": item}, inspect_snapshot(item)
+                )
             if path == "/api/v1/snapshot/delete" and params:
                 ids = params["snapshot_id"]
                 prefixes = [
@@ -231,10 +281,14 @@ class GTNHAdminPlugin(Star):
                     raise GTNHAdminError("该快照暂不可用")
                 if path == "/api/v1/snapshot/metadata":
                     body = {**params, "snapshot_id": item["id"]}
-                    await self._request(path, method=method, body=body)
-                    if set(params) == {"snapshot_id", "display_name"}:
-                        return "已重命名快照"
-                    return "已更新快照"
+                    result = await self._request(path, method=method, body=body)
+                    renamed = set(params) == {"snapshot_id", "display_name"}
+                    return command_reply(
+                        templates,
+                        key,
+                        result,
+                        "已重命名快照" if renamed else "已更新快照",
+                    )
                 params = {"snapshot_id": item["id"]}
 
             async def send():
@@ -247,9 +301,13 @@ class GTNHAdminPlugin(Star):
                 and command.path in OPERATIONS
                 and self.notifications.options.get("reply_to_origin", True)
             ):
-                return format_reply(await self.notifications.submit(event, send))
-            return format_reply(await send())
+                result = await self.notifications.submit(event, send)
+            else:
+                result = await send()
+            return command_reply(templates, key, result, format_reply(result))
         except GTNHAdminError as exc:
+            if exc.payload is not None:
+                return command_reply(templates, key, exc.payload, str(exc))
             return str(exc)
         except TimeoutError:
             return "服务请求超时"

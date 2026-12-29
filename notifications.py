@@ -6,6 +6,11 @@ from copy import deepcopy
 from datetime import UTC, datetime
 from time import time
 
+if __package__:
+    from .templates import event_reply
+else:
+    from templates import event_reply
+
 log = logging.getLogger(__name__)
 KEY = "notifications_v1"
 LABELS = {
@@ -130,12 +135,18 @@ class Notifications:
         if now - stamp.timestamp() > 3600:
             return
         source = data.get("source")
-        for target in sorted(origins | set(self.targets(topic, source))):
+        targets = origins | set(self.targets(topic, source))
+        if not targets:
+            return
+        text = event_reply(
+            self.plugin.config.get("event_templates", {}), event, render(event)
+        )
+        for target in sorted(targets):
             state["queue"].append(
                 {
                     "id": event["id"],
                     "target": target,
-                    "text": render(event),
+                    "text": text,
                     "topic": topic,
                     "source": source,
                     "origin": target in origins,

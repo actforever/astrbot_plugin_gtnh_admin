@@ -9,16 +9,22 @@ from uuid import UUID
 class GTNHAdminError(RuntimeError):
     """表示 gtnh-admin 返回的业务错误或不可解析响应。"""
 
+    def __init__(self, message, payload=None):
+        super().__init__(message)
+        self.payload = payload
+
 
 def parse_response(status: int, payload: Any) -> dict[str, Any]:
     """把 HTTP 与业务码转换为成功响应或明确异常。"""
     if not isinstance(payload, dict):
         raise GTNHAdminError("gtnh-admin 响应不是 JSON 对象")
     code = payload.get("code")
-    if status >= 400 or code != 0:
+    business = 200 <= status < 300 and type(code) is int
+    if not business or code != 0:
         message = payload.get("message")
         raise GTNHAdminError(
-            message if isinstance(message, str) and message.strip() else "服务请求失败"
+            message if isinstance(message, str) and message.strip() else "服务请求失败",
+            payload if business else None,
         )
     return payload
 
@@ -157,6 +163,16 @@ def inspect_snapshot(item):
     )
 
 
+def snapshot_page(data, limit, offset):
+    items = [
+        item
+        for item in data["snapshots"]
+        if item.get("status") in {"ready", "creating", "failed"}
+    ]
+    end = offset + limit if limit else None
+    return items[offset:end], len(items), _display_width(data["snapshots"], "id")
+
+
 def format_reply(
     payload: dict[str, Any],
     *,
@@ -201,37 +217,10 @@ def format_reply(
     if data.get("accepted") and data.get("id"):
         return f"{message}（ID：{_short_id(data['id'])}）"
     if "snapshots" in data:
-        items = [
-            item
-            for item in data["snapshots"]
-            if item.get("status") in {"ready", "creating", "failed"}
-        ]
         if snapshot_count:
-            count = sum(item["status"] == "ready" for item in items)
+            count = sum(item.get("status") == "ready" for item in data["snapshots"])
             return f"共 {count} 个可用快照"
-        if not items:
-            return "暂无可用快照"
-        if snapshot_offset >= len(items):
-            return "超出查询范围"
-        width = _display_width(data["snapshots"], "id")
-        end = snapshot_offset + snapshot_limit if snapshot_limit else None
-        rows = []
-        for item in items[snapshot_offset:end]:
-            display_name = (
-                item["display_name"].replace("\\", "\\\\").replace("|", "\\|")
-            )
-            display_name = " ".join(display_name.splitlines())
-            rows.append(
-                f"| {_short_id(item['id'], width)} | {display_name} | "
-                f"{_created_at(item)} | {item['status']} | {item['size'] / 1_000_000_000:.4f} GB |"
-            )
-        return "\n".join(
-            [
-                "| ID | 名称 | 创建时间 | 状态 | 文件大小 |",
-                "| --- | --- | --- | --- | ---: |",
-                *rows,
-            ]
-        )
+        return snapshot_table(*snapshot_page(data, snapshot_limit, snapshot_offset))
     if "operation_id" in data and "in_progress" in data and "state" in data:
         return message
     if "operation_id" in data:
@@ -239,3 +228,25 @@ def format_reply(
             return _task_reply(data)
         return f"{message}，任务 ID 为 {_short_id(data['operation_id'])}"
     return message
+
+
+def snapshot_table(items, total, width):
+    if not total:
+        return "暂无可用快照"
+    if not items:
+        return "超出查询范围"
+    rows = []
+    for item in items:
+        display_name = item["display_name"].replace("\\", "\\\\").replace("|", "\\|")
+        display_name = " ".join(display_name.splitlines())
+        rows.append(
+            f"| {_short_id(item['id'], width)} | {display_name} | "
+            f"{_created_at(item)} | {item['status']} | {item['size'] / 1_000_000_000:.4f} GB |"
+        )
+    return "\n".join(
+        [
+            "| ID | 名称 | 创建时间 | 状态 | 文件大小 |",
+            "| --- | --- | --- | --- | ---: |",
+            *rows,
+        ]
+    )
