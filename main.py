@@ -60,7 +60,7 @@ def _tool(name, command):
 def _page(operation, lines, skip, page):
     if not all(type(n) is int for n in (lines, skip, page)):
         raise ValueError
-    result = parse_command(f"ga {operation} -n {lines} -s {skip} -p {page}")
+    result = parse_command(f"gtnhctl {operation} -n {lines} -s {skip} -p {page}")
     if isinstance(result, str):
         raise TypeError
     return result[1]
@@ -319,13 +319,15 @@ class GTNHAdminPlugin(Star):
         except aiohttp.ClientError:
             return "服务连接失败"
 
-    @filter.command("ga", alias=ALIASES)
-    async def ga(self, event: AstrMessageEvent):
-        """管理 GTNH 服务，输入 `ga help` 查看命令。"""
+    @filter.command("gtnhctl", alias=ALIASES)
+    async def gtnhctl(self, event: AstrMessageEvent):
+        """管理 GTNH 服务，输入 `/gtnhctl help` 或 `/gc help` 查看命令。"""
         message = event.get_message_str()
         if message.strip().removeprefix("/").split() in (
-            ["ga", "session"],
-            ["ga_session"],
+            ["gtnhctl", "session"],
+            ["gtnhctl_session"],
+            ["gc", "session"],
+            ["gc_session"],
         ):
             if not event.is_admin():
                 yield event.plain_result("仅 AstrBot 管理员可查看会话标识")

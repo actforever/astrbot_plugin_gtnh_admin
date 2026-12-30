@@ -1,4 +1,4 @@
-"""解析 ga 指令，只允许固定的后端操作。"""
+"""解析 gtnhctl 指令，只允许固定的后端操作。"""
 
 import re
 import shlex
@@ -71,10 +71,18 @@ _COMMAND_NAMES = {
 _COMMAND_NAMES.update(
     name.removeprefix("rcon ") for name in COMMANDS if name.startswith("rcon ")
 )
-ALIASES = {"ga_help", "ga_session"} | {
-    "ga_" + name.replace(" ", "_") + suffix
-    for name in _COMMAND_NAMES
-    for suffix in ("", "_help")
+ALIASES = {"gc"} | {
+    f"{prefix}_{suffix}"
+    for prefix in ("gtnhctl", "gc")
+    for suffix in (
+        "help",
+        "session",
+        *(
+            name.replace(" ", "_") + ending
+            for name in _COMMAND_NAMES
+            for ending in ("", "_help")
+        ),
+    )
 }
 
 DESCRIPTIONS = {
@@ -88,14 +96,14 @@ DESCRIPTIONS = {
     "server stop": "停止服务",
     "server restart": "重启服务",
     "server cleanup": "清理已停止服务的资源，未挂载的数据和本地日志可能丢失",
-    "snapshot list": "默认列出最近 5 个快照，别名 `ga snapshots`、`ga snapshot ls`",
+    "snapshot list": "默认列出最近 5 个快照，别名 `gtnhctl snapshots`、`gtnhctl snapshot ls`",
     "snapshot count": "查询可用快照总数",
     "snapshot inspect": "查看快照详情，省略参数查看最近恢复操作",
     "snapshot create": "创建快照",
     "snapshot restore": "按唯一显示名称或 ID 恢复快照，自动保存当前进度",
     "snapshot update": "更新快照的显示名称、标签或描述",
     "snapshot rename": "修改快照显示名称，等同于 snapshot update ID -n NAME",
-    "snapshot remove": "永久删除一个或多个快照，别名 `ga snapshot rm`",
+    "snapshot remove": "永久删除一个或多个快照，别名 `gtnhctl snapshot rm`",
 }
 
 ARGUMENTS = {
@@ -117,34 +125,34 @@ def usage(name: str) -> str:
 
 OVERVIEW = """命令用法：
 
-- `ga help`：打印当前帮助文档
-- `ga COMMAND help`：打印指定的子命令帮助文档
-- `ga COMMAND [ARGS]`：执行子命令
+- `gtnhctl help`：打印当前帮助文档
+- `gtnhctl COMMAND help`：打印指定的子命令帮助文档
+- `gtnhctl COMMAND [ARGS]`：执行子命令
 
 
-> 控制服务进程、快照以及指令执行
+> 主命令为 `/gtnhctl`，可简写为 `/gc`
 >
 > 子命令缺省时默认使用`rcon`子命令
 >
 >
-> 支持下划线命令书写风格，例如`ga_snapshot_list`
+> 支持下划线命令书写风格，例如`gtnhctl_snapshot_list`
 >
 
 命令示例：
 
-- `ga list`：列出在线玩家列表
-- `ga whitelist`：列出白名单列表
-- `ga server status`：查看服务状态
-- `ga snapshot list`：列出快照及状态
-- `ga help`：打印当前帮助文档
+- `gtnhctl list`：列出在线玩家列表
+- `gtnhctl whitelist`：列出白名单列表
+- `gtnhctl server status`：查看服务状态
+- `gtnhctl snapshot list`：列出快照及状态
+- `gtnhctl help`：打印当前帮助文档
 
 
 命令列表：
 
-- `ga session`：查看当前会话标识（仅 AstrBot 管理员）
-- `ga rcon`：通过RCON连接到服务器并执行指令
-- `ga server`：查询服务状态和日志，启停、重启服务或清理已停止服务的资源
-- `ga snapshot`：管理快照和恢复存档"""
+- `gtnhctl session`：查看当前会话标识（仅 AstrBot 管理员）
+- `gtnhctl rcon`：通过RCON连接到服务器并执行指令
+- `gtnhctl server`：查询服务状态和日志，启停、重启服务或清理已停止服务的资源
+- `gtnhctl snapshot`：管理快照和恢复存档"""
 
 
 def help_text(group: str = "") -> str:
@@ -153,18 +161,18 @@ def help_text(group: str = "") -> str:
     title = "管理白名单" if group == "rcon whitelist" else GROUPS[group]
     command = "[COMMAND]" if group == "rcon whitelist" else "COMMAND"
     entries = "\n".join(
-        f"- `ga {usage(name)}`：{DESCRIPTIONS[name]}"
+        f"- `gtnhctl {usage(name)}`：{DESCRIPTIONS[name]}"
         for name in COMMANDS
         if name.startswith(group + " ")
     )
     return (
-        f"命令用法：\n\n- `ga {group} {command} [ARGS]`\n\n"
+        f"命令用法：\n\n- `gtnhctl {group} {command} [ARGS]`\n\n"
         f"> {title}\n\n命令列表：\n\n{entries}"
     )
 
 
 def command_help(name: str) -> str:
-    text = f"命令用法：\n\n- `ga {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
+    text = f"命令用法：\n\n- `gtnhctl {usage(name)}`\n\n> {DESCRIPTIONS[name]}"
     if name in ("snapshot create", "snapshot update"):
         text += (
             "\n\n- `-n`、`--name`：显示名称，最多 80 字符，不能重名"
@@ -172,7 +180,7 @@ def command_help(name: str) -> str:
             "\n- `-d`、`--description`：描述，最多 500 字符"
         )
     if name == "snapshot restore":
-        text += '\n\n名称含空格时加引号，例如 `ga snapshot restore "第一 周目"`。重名时请使用 ID。'
+        text += '\n\n名称含空格时加引号，例如 `gtnhctl snapshot restore "第一 周目"`。重名时请使用 ID。'
     if name == "snapshot list":
         text += (
             "\n\n选项：\n\n- `-n N`、`--lines N`：每页条数，默认 5"
@@ -199,7 +207,7 @@ def command_help(name: str) -> str:
         "rcon whitelist remove": "Steve",
     }.get(name)
     if example:
-        text += f"\n\n命令示例：\n\n- `ga {name} {example}`"
+        text += f"\n\n命令示例：\n\n- `gtnhctl {name} {example}`"
     return text
 
 
@@ -246,7 +254,7 @@ def parse_command(
     message: str,
 ) -> str | tuple[Command, dict[str, str | list[str]] | None]:
     parts = message.strip().removeprefix("/").split(maxsplit=1)
-    if not parts or (parts[0] != "ga" and parts[0] not in ALIASES):
+    if not parts or (parts[0] != "gtnhctl" and parts[0] not in ALIASES):
         return help_text()
     parts[0] = parts[0].replace("_", " ")
     message = " ".join(parts)

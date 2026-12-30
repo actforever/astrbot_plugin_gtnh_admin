@@ -88,12 +88,12 @@ class SemanticTests(IsolatedAsyncioTestCase):
             "message": "ok",
             "data": {"online_count": 2, "max_players": 10, "players": ["A", "B"]},
         }
-        self.event.get_message_str = lambda: "/ga list"
+        self.event.get_message_str = lambda: "/gtnhctl list"
         expected = "**2/10**\nA、B · A"
-        self.assertEqual(await anext(self.plugin.ga(self.event)), expected)
+        self.assertEqual(await anext(self.plugin.gtnhctl(self.event)), expected)
         self.assertEqual(await self.call("players"), expected)
         self.plugin.config["access"]["rules"] = []
-        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
+        self.assertIn("无权", await anext(self.plugin.gtnhctl(self.event)))
 
     async def test_error_template_keeps_backend_error_separate(self):
         self.plugin.config["command_templates"] = {
@@ -103,7 +103,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
             ],
             "server_stop": [{"code": 1103, "template": "停止失败"}],
         }
-        self.event.get_message_str = lambda: "/ga server start"
+        self.event.get_message_str = lambda: "/gtnhctl server start"
         for status, code, expected in [
             (200, 1103, "[1103] 维护中 busy"),
             (200, 1104, "维护中"),
@@ -118,22 +118,24 @@ class SemanticTests(IsolatedAsyncioTestCase):
                     {"code": code, "message": "维护中", "data": {"reason": "busy"}},
                 )
             self.plugin._request.side_effect = err.exception
-            self.assertEqual(await anext(self.plugin.ga(self.event)), expected)
+            self.assertEqual(await anext(self.plugin.gtnhctl(self.event)), expected)
         self.plugin._request.side_effect = TimeoutError
-        self.assertEqual(await anext(self.plugin.ga(self.event)), "服务请求超时")
+        self.assertEqual(await anext(self.plugin.gtnhctl(self.event)), "服务请求超时")
 
     async def test_preflight_failure_does_not_send_delete(self):
         self.plugin.config["command_templates"] = {
             "snapshot_delete": [{"code": 1204, "template": "删除中止 {message}"}],
             "snapshot_list": [{"code": 1204, "template": "查询失败"}],
         }
-        self.event.get_message_str = lambda: "/ga snapshot rm 01234567"
+        self.event.get_message_str = lambda: "/gtnhctl snapshot rm 01234567"
         with self.assertRaises(self.module.GTNHAdminError) as err:
             self.module.parse_response(
                 200, {"code": 1204, "message": "存储不可用", "data": None}
             )
         self.plugin._request.side_effect = err.exception
-        self.assertEqual(await anext(self.plugin.ga(self.event)), "删除中止 存储不可用")
+        self.assertEqual(
+            await anext(self.plugin.gtnhctl(self.event)), "删除中止 存储不可用"
+        )
         self.plugin._request.assert_awaited_once_with("/api/v1/snapshot/list")
 
     async def test_snapshot_templates_respect_page_and_count(self):
@@ -170,8 +172,8 @@ class SemanticTests(IsolatedAsyncioTestCase):
         self.plugin._request.return_value = {"code": 0, "data": {"snapshots": rows}}
 
         async def ask(args):
-            self.event.get_message_str = lambda: "/ga snapshot " + args
-            return await anext(self.plugin.ga(self.event))
+            self.event.get_message_str = lambda: "/gtnhctl snapshot " + args
+            return await anext(self.plugin.gtnhctl(self.event))
 
         self.assertEqual(
             await ask("list -n 1 -p 2"), "1/3 row1\n2. 00000001 creating 1.0000"
@@ -218,14 +220,21 @@ class SemanticTests(IsolatedAsyncioTestCase):
         self.plugin._request.assert_not_awaited()
 
     async def test_session_only_reports_current_origin_to_admin(self):
-        for message in ("/ga session", "ga_session"):
+        for message in (
+            "/gtnhctl session",
+            "gtnhctl_session",
+            "/gc session",
+            "gc_session",
+        ):
             self.event.get_message_str = lambda message=message: message
             self.event.is_admin = lambda: False
-            self.assertIn("仅 AstrBot 管理员", await anext(self.plugin.ga(self.event)))
+            self.assertIn(
+                "仅 AstrBot 管理员", await anext(self.plugin.gtnhctl(self.event))
+            )
             self.event.is_admin = lambda: True
             self.event.unified_msg_origin = "test:GroupMessage:42"
             self.assertEqual(
-                await anext(self.plugin.ga(self.event)), "test:GroupMessage:42"
+                await anext(self.plugin.gtnhctl(self.event)), "test:GroupMessage:42"
             )
         self.plugin._request.assert_not_awaited()
 
@@ -310,10 +319,10 @@ class SemanticTests(IsolatedAsyncioTestCase):
             body=None,
         )
         self.plugin.config["semantic"] = {}
-        self.event.get_message_str = lambda: "/ga whitelist add Steve"
-        self.assertEqual(await anext(self.plugin.ga(self.event)), "ok")
-        self.event.get_message_str = lambda: "/ga whitelist remove Steve"
-        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
+        self.event.get_message_str = lambda: "/gtnhctl whitelist add Steve"
+        self.assertEqual(await anext(self.plugin.gtnhctl(self.event)), "ok")
+        self.event.get_message_str = lambda: "/gtnhctl whitelist remove Steve"
+        self.assertIn("无权", await anext(self.plugin.gtnhctl(self.event)))
         self.assertEqual(self.plugin._request.await_count, 2)
 
     async def test_arguments_and_status_isolation(self):
@@ -333,7 +342,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
             {"display_name": "开荒", "tags": ["A", "B"], "description": "第一天"},
         )
         self.rule["snapshot"] = ["gtnh.snapshot.inspect"]
-        self.event.get_message_str = lambda: "/ga snapshot inspect latest"
-        self.assertIn("无权", await anext(self.plugin.ga(self.event)))
+        self.event.get_message_str = lambda: "/gtnhctl snapshot inspect latest"
+        self.assertIn("无权", await anext(self.plugin.gtnhctl(self.event)))
         self.assertIn("无权", await self.call("snapshot_status"))
         self.assertEqual(self.plugin._request.await_count, 2)

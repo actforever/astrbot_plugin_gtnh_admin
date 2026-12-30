@@ -258,7 +258,7 @@
                 "type": "list",
                 "description": "目标会话标识",
                 "default": [],
-                "hint": "在目标会话使用 /ga session，每项填写一个完整标识。"
+                "hint": "在目标会话使用 /gtnhctl session，每项填写一个完整标识。"
               },
               "events": {
                 "type": "list",

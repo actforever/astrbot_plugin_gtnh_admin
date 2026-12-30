@@ -15,7 +15,7 @@ AstrBot/data/plugins/astrbot_plugin_gtnh_admin/
 
 在 WebUI 重载插件。`requirements.txt` 只声明 `aiohttp`。
 
-从旧插件迁移时，请先备份配置并停用旧插件，在新插件中恢复后端地址、权限和语义规则。工具前缀改为 gtnh_admin_，外部工具白名单也需更新。命令前缀从 /rs 改为 /ga，旧前缀不再注册。
+从旧插件迁移时，请先备份配置并停用旧插件，在新插件中恢复后端地址、权限和语义规则。工具前缀改为 gtnh_admin_，外部工具白名单也需更新。从 0.1.32 起使用 /gtnhctl 或 /gc，旧前缀 /ga 不再注册。
 
 默认后端地址为 `http://127.0.0.1:8000`。AstrBot 与 gtnh-admin 分开运行在
 Docker 时，应填写容器可访问的地址。AstrBot 不应公开 gtnh-admin 端口，否则
@@ -75,107 +75,107 @@ Schema、必需文件及开发文件泄漏。AstrBot WebUI 可选择“从文件
 
 ## 指令
 
-命令统一使用 `ga`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
+主命令为 `gtnhctl`，简写为 `gc`。两者均支持下划线写法，如 `/gc_snapshot_list`，以下示例使用 `/` 作为 AstrBot 唤醒前缀，按实际配置调整。
 命令各级可用下划线连接，参数仍用空格分隔。玩家名和快照显示名称中的下划线保持原样。
 
 | 空格写法 | 下划线写法 |
 | --- | --- |
-| `/ga help` | `/ga_help` |
-| `/ga snapshot help` | `/ga_snapshot_help` |
-| `/ga server status` | `/ga_server_status` |
-| `/ga whitelist add Steve_01` | `/ga_whitelist_add Steve_01` |
-| `/ga snapshot inspect 52073e69` | `/ga_snapshot_inspect 52073e69` |
+| `/gtnhctl help` | `/gtnhctl_help` |
+| `/gtnhctl snapshot help` | `/gtnhctl_snapshot_help` |
+| `/gtnhctl server status` | `/gtnhctl_server_status` |
+| `/gtnhctl whitelist add Steve_01` | `/gtnhctl_whitelist_add Steve_01` |
+| `/gtnhctl snapshot inspect 52073e69` | `/gtnhctl_snapshot_inspect 52073e69` |
 
-输入 `/ga`、`/ga help` 或 `/ga_help` 查看总帮助，输入 `/ga snapshot help`、
-`/ga server help`、`/ga rcon help` 或 `/ga whitelist help` 查看分组用法。
-帮助由插件本地生成。`/ga COMMAND help` 查看分组或单条命令的用法，例如
-`/ga snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
-直接输入 `/ga rcon`、`/ga server` 或 `/ga snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/ga status` 返回总帮助，`/ga snapshot status` 返回 `/ga snapshot help`。已知命令参数错误时显示该命令的用法。
+输入 `/gtnhctl`、`/gtnhctl help` 或 `/gtnhctl_help` 查看总帮助，输入 `/gtnhctl snapshot help`、
+`/gtnhctl server help`、`/gtnhctl rcon help` 或 `/gtnhctl whitelist help` 查看分组用法。
+帮助由插件本地生成。`/gtnhctl COMMAND help` 查看分组或单条命令的用法，例如
+`/gtnhctl snapshot restore help`。大写参数必填，方括号内的参数可选，`|` 表示任选其一。
+直接输入 `/gtnhctl rcon`、`/gtnhctl server` 或 `/gtnhctl snapshot` 等同于查看相应分组帮助。未识别的命令显示已匹配的最深一级帮助。例如 `/gtnhctl status` 返回总帮助，`/gtnhctl snapshot status` 返回 `/gtnhctl snapshot help`。已知命令参数错误时显示该命令的用法。
 
 ### 当前会话
 
-AstrBot 管理员可用 /ga session 或 /ga_session 查询当前会话的 unified_msg_origin。结果在当前会话可见。此命令只读取会话标识，不保存订阅、不发送测试消息，也不调用后端。切换平台实例或隔离会话设置后请重新确认。
+AstrBot 管理员可用 /gtnhctl session 或 /gtnhctl_session 查询当前会话的 unified_msg_origin。结果在当前会话可见。此命令只读取会话标识，不保存订阅、不发送测试消息，也不调用后端。切换平台实例或隔离会话设置后请重新确认。
 
 ### RCON（默认分组）
 
 ```text
-/ga list
-/ga whitelist
-/ga whitelist add PLAYER_NAME
-/ga whitelist remove PLAYER_NAME
+/gtnhctl list
+/gtnhctl whitelist
+/gtnhctl whitelist add PLAYER_NAME
+/gtnhctl whitelist remove PLAYER_NAME
 ```
 
-`/ga list` 等同于 `/ga rcon list`，查询在线玩家。
-`/ga whitelist`、`/ga whitelist list`、`/ga rcon whitelist` 和
-`/ga_rcon_whitelist_list` 均查询白名单。
+`/gtnhctl list` 等同于 `/gtnhctl rcon list`，查询在线玩家。
+`/gtnhctl whitelist`、`/gtnhctl whitelist list`、`/gtnhctl rcon whitelist` 和
+`/gtnhctl_rcon_whitelist_list` 均查询白名单。
 
 在线玩家和白名单为空时只显示人数。新版后端在增删白名单前先查询，插件直接显示本次修改成功或无需修改的提示。旧版后端只能显示最终成员状态。
 
 ### 服务控制
 
 ```text
-/ga server status
-/ga server logs [-n N] [-s N] [-p PAGE]
-/ga server start
-/ga server stop
-/ga server restart
-/ga server cleanup
+/gtnhctl server status
+/gtnhctl server logs [-n N] [-s N] [-p PAGE]
+/gtnhctl server start
+/gtnhctl server stop
+/gtnhctl server restart
+/gtnhctl server cleanup
 ```
 
-`/ga server cleanup`（或 `/ga_server_cleanup`）直接调用 `POST /api/v1/server/cleanup`，不接受参数。请先确认服务已停止、存档已挂载。清理会删除容器可写层和本地容器日志，保留镜像、卷和挂载目录。服务仍在运行或维护中时会拒绝清理。资源不存在时返回“无需清理服务资源”。
+`/gtnhctl server cleanup`（或 `/gtnhctl_server_cleanup`）直接调用 `POST /api/v1/server/cleanup`，不接受参数。请先确认服务已停止、存档已挂载。清理会删除容器可写层和本地容器日志，保留镜像、卷和挂载目录。服务仍在运行或维护中时会拒绝清理。资源不存在时返回“无需清理服务资源”。
 
 请单独管理 `gtnh.server.cleanup` 权限。黑名单模式下未禁止的用户默认可以清理，升级前请核对授权。
 
-`/ga server logs`（或 `/ga_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/ga server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
+`/gtnhctl server logs`（或 `/gtnhctl_server_logs`）默认以 Markdown `txt` 代码块显示最近 10 行。`-n/--lines` 指定每页 1 至 100 行，`-s/--skip` 跳过最新的若干行，`-p/--page` 从第 1 页向前翻。`/gtnhctl server logs -n 5 -s 2 -p 2` 跳过最新 7 行，再按时间正序显示之前的 5 行。日志增长会改变分页位置。
 
 需要支持 `GET /api/v1/server/logs` 的后端。仅查询最近 10000 行，日志文本超过 8 KiB 时保留末尾。日志可能包含玩家 IP 和聊天信息，请谨慎授予 `gtnh.server.logs`，黑名单模式默认允许未禁止的用户查询。
 
 ### 快照
 
 ```text
-/ga snapshot create [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
-/ga snapshot update SNAPSHOT_ID [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
-/ga snapshot list [-n N] [-s N] [-p PAGE] | -a
-/ga snapshot count
-/ga snapshot inspect [latest|SNAPSHOT_ID]
-/ga snapshot rename SNAPSHOT_ID NAME
-/ga snapshot restore SNAPSHOT_ID|NAME
-/ga snapshot restore "第一 周目"
-/ga snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
-/ga snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
+/gtnhctl snapshot create [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
+/gtnhctl snapshot update SNAPSHOT_ID [-n NAME] [--tags "TAG1,TAG2"] [-d DESC]
+/gtnhctl snapshot list [-n N] [-s N] [-p PAGE] | -a
+/gtnhctl snapshot count
+/gtnhctl snapshot inspect [latest|SNAPSHOT_ID]
+/gtnhctl snapshot rename SNAPSHOT_ID NAME
+/gtnhctl snapshot restore SNAPSHOT_ID|NAME
+/gtnhctl snapshot restore "第一 周目"
+/gtnhctl snapshot remove SNAPSHOT_ID [SNAPSHOT_ID ...]
+/gtnhctl snapshot rm SNAPSHOT_ID [SNAPSHOT_ID ...]
 ```
 
-`/ga snapshot create -n 开荒纪念` 或 `/ga_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格，不能重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，按 UUID 绑定名称，完成日志缺失时也可通过文件校验登记。省略名称时显示去掉 `.zip` 后的随机 ID。重命名、更新名称和创建都检查重名，包括创建中的快照。
+`/gtnhctl snapshot create -n 开荒纪念` 或 `/gtnhctl_snapshot_create --name helloqqa` 指定显示名称（1 至 80 个字符，可含空格，不能重名）。名称不会用于文件路径。需要支持 `display_name` 的新版后端，沿用 `gtnh.snapshot.create` 权限。后端使用随机 ID 创建 ZIP，按 UUID 绑定名称，完成日志缺失时也可通过文件校验登记。省略名称时显示去掉 `.zip` 后的随机 ID。重命名、更新名称和创建都检查重名，包括创建中的快照。
 
 创建和更新都支持 `-n/--name`、`--tags` 和 `-d/--description`，选项顺序不限。描述最多 500 个字符。标签用逗号分隔，自动去重。更新至少提供一项，未指定的字段保持不变，指定标签会替换整组。`--tags ""` 清空标签，`-d ""` 清空描述。
 
 ```text
-/ga snapshot create --name my_backup --tags "tag1,tag2"
-/ga snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
-/ga snapshot inspect 52073e69
+/gtnhctl snapshot create --name my_backup --tags "tag1,tag2"
+/gtnhctl snapshot update 52073e69 --tags "主线,月球" --description "建好基地"
+/gtnhctl snapshot inspect 52073e69
 ```
 
-`ga snapshot rename ID NAME` 等同于 `ga snapshot update ID -n NAME`，也可使用 `ga update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。指定 ID 查询详情时，所有属性以两列 Markdown 表格展示，前两行依次为完整快照 ID 和显示名称。创建时间按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
+`gtnhctl snapshot rename ID NAME` 等同于 `gtnhctl snapshot update ID -n NAME`，也可使用 `gtnhctl update ID --name NAME`。两者沿用 `gtnh.snapshot.update` 权限。指定 ID 查询详情时，所有属性以两列 Markdown 表格展示，前两行依次为完整快照 ID 和显示名称。创建时间按北京时间显示，来源为 `auto`（定时备份）、`manual`（手动创建）或 `checkpoint`（恢复前还原点）。旧后端不支持标签和来源，请先更新后端。
 
-查询快照列表可用 `/ga snapshot list`、`/ga snapshots` 或 `/ga snapshot ls`，对应下划线写法为 `/ga_snapshot_list`、`/ga_snapshots` 和 `/ga_snapshot_ls`。
+查询快照列表可用 `/gtnhctl snapshot list`、`/gtnhctl snapshots` 或 `/gtnhctl snapshot ls`，对应下划线写法为 `/gtnhctl_snapshot_list`、`/gtnhctl_snapshots` 和 `/gtnhctl_snapshot_ls`。
 
-例如 `/ga_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
+例如 `/gtnhctl_snapshot_rm 52073e69 a6cc7c8c`。批量删除需要后端支持重复的 `snapshot_id` 查询参数。所有 ID 必须对应不同的可用快照，校验通过后依次删除。遇到执行错误或超时，请先查列表核对结果。
 
-使用 `/ga snapshot count` 或 `/ga_snapshot_count` 单独查询可用快照总数，只统计状态为 `ready` 的 ZIP 和目录快照。列表包含 ready、creating、failed，状态列位于文件大小之前。创建成功提交时返回短 ID，例如「开始创建快照（ID：eef4693a）」。
+使用 `/gtnhctl snapshot count` 或 `/gtnhctl_snapshot_count` 单独查询可用快照总数，只统计状态为 `ready` 的 ZIP 和目录快照。列表包含 ready、creating、failed，状态列位于文件大小之前。创建成功提交时返回短 ID，例如「开始创建快照（ID：eef4693a）」。
 
 列表按创建时间从新到旧展示最近 5 个快照，时间为北京时间。所有列表别名都支持以下选项，短选项和长选项可以混用，顺序不限。
 
 | 选项 | 示例 | 显示范围 |
 | --- | --- | --- |
-| `-n` / `--lines` 每页条数 | `/ga snapshots -n 3` | 第 1～3 条 |
-| `-p` / `--page` 页码 | `/ga snapshot ls -p 2` | 第 6～10 条 |
-| `-s` / `--skip` 跳过条数 | `/ga_snapshot_list --skip 3` | 第 4～8 条 |
-| 先跳过，再分页 | `/ga snapshots -s 2 -p 2 -n 5` | 第 8～12 条 |
-| `-a` / `--all` 单独使用 | `/ga_snapshot_ls --all` | 全部快照 |
+| `-n` / `--lines` 每页条数 | `/gtnhctl snapshots -n 3` | 第 1～3 条 |
+| `-p` / `--page` 页码 | `/gtnhctl snapshot ls -p 2` | 第 6～10 条 |
+| `-s` / `--skip` 跳过条数 | `/gtnhctl_snapshot_list --skip 3` | 第 4～8 条 |
+| 先跳过，再分页 | `/gtnhctl snapshots -s 2 -p 2 -n 5` | 第 8～12 条 |
+| `-a` / `--all` 单独使用 | `/gtnhctl_snapshot_ls --all` | 全部快照 |
 
 页码和每页条数为正整数，跳过条数为非负整数。每次查询都按最新列表计算，新增或删除快照可能改变页内位置。恢复和删除前请核对快照 ID。
 
-文件大小以 GB 计。快照操作接受唯一的短 ID（至少 4 位）或完整 UUID。restore 还可传唯一显示名称，含空格时用引号包裹。历史重名或名称和短 ID 匹配不同快照时请使用完整 UUID。请同步更新后端以支持 target 参数。使用 `/ga snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，inspect 仍只按 ID 定位快照。省略 ID 或使用 `latest` 时，以表格显示最近恢复操作的 ID、创建时间（北京时间）、状态、目标快照 ID 和错误信息。rename 仅修改显示名称，可包含空格。
+文件大小以 GB 计。快照操作接受唯一的短 ID（至少 4 位）或完整 UUID。restore 还可传唯一显示名称，含空格时用引号包裹。历史重名或名称和短 ID 匹配不同快照时请使用完整 UUID。请同步更新后端以支持 target 参数。使用 `/gtnhctl snapshot inspect SNAPSHOT_ID` 查看 ZIP 原始文件名等元数据，inspect 仍只按 ID 定位快照。省略 ID 或使用 `latest` 时，以表格显示最近恢复操作的 ID、创建时间（北京时间）、状态、目标快照 ID 和错误信息。rename 仅修改显示名称，可包含空格。
 
 恢复会额外保留切换前的存档作为目录快照，可再次 restore 返回该进度。删除立即执行，无法撤销。创建仅提交请求，请用 list 确认入库。0.1.11 需要支持 /api/v1/snapshot/* 的后端。旧 gtnh.backup.* 权限自动映射到新权限，start 对应 create，所有快照的恢复统一检查 gtnh.snapshot.restore，旧黑名单中的 rollback 会阻止恢复。请核对权限并按需授予 update。
 
@@ -197,10 +197,10 @@ AstrBot 管理员可用 /ga session 或 /ga_session 查询当前会话的 unifie
 
 ## 行为约定
 
-- 指令和 LLM 工具只输出文字。`ga server status` 表格显示服务阶段、运行和就绪状态，省略检查时间。`running` 表示容器处于运行状态，`ready` 表示已从本次启动日志确认启动完成且当前处于 started 阶段，不保证 RCON 可用。名单和快照查询保留必要信息及操作所需的 ID。
+- 指令和 LLM 工具只输出文字。`gtnhctl server status` 表格显示服务阶段、运行和就绪状态，省略检查时间。`running` 表示容器处于运行状态，`ready` 表示已从本次启动日志确认启动完成且当前处于 started 阶段，不保证 RCON 可用。名单和快照查询保留必要信息及操作所需的 ID。
 
-- HTTP 202 表示任务已提交或正在进行，是否新提交请检查 data.accepted。使用 `ga server status` 或
-  `ga snapshot inspect` 查询结果。
+- HTTP 202 表示任务已提交或正在进行，是否新提交请检查 data.accepted。使用 `gtnhctl server status` 或
+  `gtnhctl snapshot inspect` 查询结果。
 - 写请求不会自动重试。`1007` 等结果未知错误必须先查询实际状态。
 - 插件会生成 `X-Trace-ID`，后端返回业务错误时默认显示 message，命中模板时按配置回复。
 - 后端目前没有 HTTP 鉴权，必须只允许 AstrBot 所在的可信网络访问。
@@ -219,7 +219,7 @@ AstrBot 中完成。
 需使用提供 GET /api/v1/events 的后端。默认关闭。在 AstrBot 插件配置中打开「消息通知」，保存并重载。默认每 5 秒读取一页，首次从最新位置开始。
 
 - 打开「向操作发起会话反馈结果」后，启动、停止、重启、创建和恢复快照会按操作 ID 向原会话反馈。普通查询不会订阅会话。关闭该选项后仅按固定订阅发送。
-- AstrBot 管理员在目标群或私聊发送 /ga session，将完整会话标识填入固定订阅的目标列表。选择事件并保存。订阅本身不授予命令权限，订阅者可以看到快照名称等信息，请确认接收范围。QQ 平台需允许机器人主动发言。
+- AstrBot 管理员在目标群或私聊发送 /gtnhctl session，将完整会话标识填入固定订阅的目标列表。选择事件并保存。订阅本身不授予命令权限，订阅者可以看到快照名称等信息，请确认接收范围。QQ 平台需允许机器人主动发言。
 - 在线恢复等待就绪超时时，gtnh.snapshot.restore_failed 携带 succeeded_start_timeout。原会话继续等待同一次启动的 gtnh.snapshot.restored 补确认。固定目标若需两条通知，请同时订阅这两类事件。
 - 游戏群可订阅 gtnh.server.started 和 gtnh.server.stopping，管理群可订阅 gtnh.server.crashed、gtnh.server.unconfirmed、gtnh.snapshot.failed 和 gtnh.snapshot.restore_failed。备份来源默认只选 manual，需接收自动备份时勾选 auto。该筛选仅用于固定备份通知。
 - 同一事件的相同目标合并，按会话顺序每轮最多一条，全局每轮最多处理 10 个目标。单次发送超时 15 秒，失败后按 10、20、40、80 秒退避重试。发送成功表示平台适配器接受请求，不保证最终送达。投递后进程在保存前异常退出可能重复发送。
@@ -279,4 +279,4 @@ ID：{short_id} · {source_name} · {size_gb} GB
 完成时间：{created_at}
 ```
 
-事件支持 `{event_type}`、`{event_id}`、`{resource_id}`、`{created_at}`（北京时间）及 `{payload.display_name}` 等载荷字段。恢复事件的 `{id}` 指向目标快照，`{resource_id}` 指向恢复操作。提交时预留的 ID 在存档切换成功后也用作临时还原点（checkpoint）的 ID，可用 `/ga snapshot inspect ID` 查看。若在切换前失败，则不会生成还原点。迟到补登、恢复后启动失败和需要人工检查分别使用单独的模板，留空保留原警示。
+事件支持 `{event_type}`、`{event_id}`、`{resource_id}`、`{created_at}`（北京时间）及 `{payload.display_name}` 等载荷字段。恢复事件的 `{id}` 指向目标快照，`{resource_id}` 指向恢复操作。提交时预留的 ID 在存档切换成功后也用作临时还原点（checkpoint）的 ID，可用 `/gtnhctl snapshot inspect ID` 查看。若在切换前失败，则不会生成还原点。迟到补登、恢复后启动失败和需要人工检查分别使用单独的模板，留空保留原警示。
