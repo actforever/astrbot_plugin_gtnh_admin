@@ -189,7 +189,7 @@ def format_reply(
     snapshot_count: bool = False,
     restore: bool = False,
 ) -> str:
-    """指令和 LLM 工具共用文字回复，只展示查询和后续操作需要的信息。"""
+    """格式化显式命令的文字回复，只展示查询和后续操作需要的信息。"""
     message = str(payload.get("message") or "操作成功")
     data = payload.get("data")
     if not isinstance(data, dict):

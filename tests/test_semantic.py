@@ -67,14 +67,16 @@ class SemanticTests(IsolatedAsyncioTestCase):
             "semantic": self.all,
         }
         self.event = SimpleNamespace(get_sender_id=lambda: "42", plain_result=str)
-        self.plugin._request = AsyncMock(return_value={"message": "ok", "data": {}})
-
-    async def call(self, tool, **kwargs):
-        return await anext(
-            self.handlers["gtnh_admin_" + tool](self.plugin, self.event, **kwargs)
+        self.plugin._request = AsyncMock(
+            return_value={"code": 0, "message": "ok", "data": {}}
         )
 
-    async def test_global_templates_shared_by_commands_and_tools(self):
+    async def call(self, tool, **kwargs):
+        return await self.handlers["gtnh_admin_" + tool](
+            self.plugin, self.event, **kwargs
+        )
+
+    async def test_command_templates_do_not_replace_tool_data(self):
         self.plugin.config["command_templates"] = {
             "rcon_list": [
                 {
@@ -91,9 +93,71 @@ class SemanticTests(IsolatedAsyncioTestCase):
         self.event.get_message_str = lambda: "/gtnhctl list"
         expected = "**2/10**\nA、B · A"
         self.assertEqual(await anext(self.plugin.gtnhctl(self.event)), expected)
-        self.assertEqual(await self.call("players"), expected)
+        self.assertEqual(
+            json.loads(await self.call("players"))["data"],
+            self.plugin._request.return_value["data"],
+        )
         self.plugin.config["access"]["rules"] = []
         self.assertIn("无权", await anext(self.plugin.gtnhctl(self.event)))
+
+    async def test_empty_players_return_to_model_without_sending(self):
+        self.event.plain_result = lambda _: self.fail("工具不能直接回复聊天")
+        data = {"online_count": 0, "max_players": 20, "players": []}
+        self.plugin._request.return_value = {
+            "code": 0,
+            "data": {**data, "password": "private", "path": "/app/private"},
+        }
+        result = json.loads(await self.call("players"))
+        self.assertEqual(result["data"], data)
+        self.assertEqual(result["outcome"], "success")
+
+    async def test_tool_submission_and_failure(self):
+        self.plugin._request.return_value = {
+            "code": 0,
+            "data": {"accepted": True, "operation_id": "abc", "state": "stopped"},
+        }
+        result = json.loads(await self.call("server_start"))
+        self.assertEqual(result["outcome"], "submitted")
+        self.assertEqual(result["data"]["state_before_submission"], "stopped")
+        self.plugin._request.return_value["data"]["accepted"] = False
+        self.assertEqual(
+            json.loads(await self.call("server_start"))["outcome"], "not_submitted"
+        )
+        self.plugin._request.side_effect = self.module.GTNHAdminError(
+            "维护中", {"code": 1103, "data": {"secret": "hidden"}}
+        )
+        result = json.loads(await self.call("server_start"))
+        self.assertEqual(
+            result,
+            {"code": 1103, "outcome": "error", "message": "维护中", "data": None},
+        )
+        self.plugin._request.side_effect = TimeoutError
+        result = json.loads(await self.call("server_start"))
+        self.assertIsNone(result["code"])
+        self.assertEqual(result["outcome"], "error")
+
+    async def test_tool_logs_and_pagination(self):
+        self.plugin._request.return_value = {
+            "code": 0,
+            "data": {"lines": ["rcon.password=private", "file /app/config.yaml"]},
+        }
+        logs = await self.call("logs")
+        self.assertNotIn("private", logs)
+        self.assertNotIn("/app", logs)
+        self.plugin._request.return_value = {
+            "code": 0,
+            "data": {
+                "snapshots": [
+                    {"id": str(i), "status": "ready", "filename": "/private"}
+                    for i in range(4)
+                ]
+            },
+        }
+        data = json.loads(await self.call("snapshots", lines=1, page=2, skip=1))["data"]
+        self.assertEqual(
+            data,
+            {"count": 4, "offset": 2, "snapshots": [{"id": "2", "status": "ready"}]},
+        )
 
     async def test_error_template_keeps_backend_error_separate(self):
         self.plugin.config["command_templates"] = {
@@ -209,14 +273,10 @@ class SemanticTests(IsolatedAsyncioTestCase):
             }
             self.plugin.config["semantic"] = {}
             self.event.get_sender_id = lambda: "42"
-            self.assertIn(
-                "未开启", await anext(handler(self.plugin, self.event, **kwargs))
-            )
+            self.assertIn("未开启", await handler(self.plugin, self.event, **kwargs))
             self.plugin.config["semantic"] = self.all
             self.event.get_sender_id = lambda: "43"
-            self.assertIn(
-                "无权", await anext(handler(self.plugin, self.event, **kwargs))
-            )
+            self.assertIn("无权", await handler(self.plugin, self.event, **kwargs))
         self.plugin._request.assert_not_awaited()
 
     async def test_session_only_reports_current_origin_to_admin(self):
@@ -252,7 +312,7 @@ class SemanticTests(IsolatedAsyncioTestCase):
         async def request(path, **kwargs):
             if path.endswith("/snapshot/list"):
                 return {"code": 0, "data": {"snapshots": [item]}}
-            return {"data": {"state": "idle"}, "message": "ok"}
+            return {"code": 0, "data": {"state": "idle"}, "message": "ok"}
 
         self.plugin._request.side_effect = request
         for tool, command in self.module.TOOLS.items():
@@ -263,7 +323,8 @@ class SemanticTests(IsolatedAsyncioTestCase):
                 for key, value in values.items()
                 if key in inspect.signature(handler).parameters
             }
-            await anext(handler(self.plugin, self.event, **args))
+            result = await handler(self.plugin, self.event, **args)
+            self.assertEqual(json.loads(result)["code"], 0)
             last = self.plugin._request.await_args
             path = command.path
             if path in ("snapshot/inspect", "snapshot/count"):
@@ -311,7 +372,12 @@ class SemanticTests(IsolatedAsyncioTestCase):
             "无效", await self.call("whitelist_add", player_name="Steve", user_id="42")
         )
         self.plugin._request.assert_not_awaited()
-        self.assertEqual(await self.call("whitelist_add", player_name="Steve"), "ok")
+        self.assertEqual(
+            json.loads(await self.call("whitelist_add", player_name="Steve"))[
+                "outcome"
+            ],
+            "success",
+        )
         self.plugin._request.assert_awaited_once_with(
             "/api/v1/rcon/whitelist/add",
             method="POST",
